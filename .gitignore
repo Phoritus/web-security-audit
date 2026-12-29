@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dist/
+
+# Scan output and permission files can describe real sites.
+/results/
+/authorisations/
+*.result.json
+authorisation*.yaml
+.audit/
