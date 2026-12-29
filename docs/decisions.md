@@ -52,3 +52,5 @@
 | 2026-12-29 | Reports never include the text that ZAP quotes from a page. | It can hold passwords or personal data. The address, parameter and test input are enough to repeat the request. | Claude | Claude |
 | 2026-12-29 | During an active scan, the tool also looks at the site every 15 seconds and stops ZAP if the site is in trouble. | The gateway cannot read status codes inside HTTPS. | Claude | Claude |
 | 2026-12-29 | `compare` calls a ZAP alert fixed only if the second active scan ran to the end. | ZAP lists only problems, so a missing alert proves nothing on its own. | Claude | Claude |
+| 2026-12-29 | `evaluate` says "Not in the answer list" instead of "False alarms". | Several unlisted alerts could be real problems that the list lacks. Only a person can tell. | Claude | Claude, for the owner to review |
+| 2026-12-29 | If any ZAP job fails, the active scan is `NOT TESTED`, even when ZAP writes a report. | One round looked complete although the browser crawl had never started. | Claude, from the brief's rule | Claude |

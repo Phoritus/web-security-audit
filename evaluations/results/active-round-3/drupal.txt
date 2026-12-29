@@ -1,0 +1,19 @@
+Found: 4
+  LIB-01  jQuery 1.4.4 has known vulnerabilities
+  HDR-02  No Content Security Policy
+  INF-01  The PHP version is shown
+  INF-01  The Apache version is shown
+Missed: 0
+Not in the answer list: 7
+  ZAP-20020-3  Apache HTTP Server Version with Known Vulnerabilities
+  ZAP-20020-1  PHP Version with Known Vulnerabilities
+  ZAP-10202  Absence of Anti-CSRF Tokens
+  ZAP-10020-1  Missing Anti-clickjacking Header
+  ZAP-10054-1  Cookie without SameSite Attribute
+  ZAP-10023  Information Disclosure - Debug Error Messages
+  ZAP-10021  X-Content-Type-Options Header Missing
+Out of reach: 4
+  Remote code execution, CVE-2018-7600
+  Remote code execution, CVE-2018-7602
+  Cross-site scripting through uploaded files, CVE-2019-6341
+  Cross-site request forgery, CVE-2020-13663
