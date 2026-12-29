@@ -3,10 +3,11 @@
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from wsa.authorisation import Authorisation, NotAuthorised, Publication, permit
 from wsa.checks import run_checks
 from wsa.client import Limits, ScopedClient
 from wsa.config import Config
@@ -22,6 +23,8 @@ class ScanResult(BaseModel):
     target: str
     started_at: datetime
     scan_type: Literal["passive"] = "passive"
+    permission: str = "This computer"
+    publication: Publication | None = None
     settings: Limits
     max_pages: int
     reached: bool
@@ -31,12 +34,29 @@ class ScanResult(BaseModel):
     findings: tuple[Finding, ...]
 
 
-def scan(target: Target, config: Config, *, ca_file: Path | None = None) -> ScanResult:
+def scan(
+    target: Target,
+    config: Config,
+    *,
+    authorisation: Authorisation | None = None,
+    ca_file: Path | None = None,
+) -> ScanResult:
+    """Audit a target. A target that is not on this computer needs an authorisation."""
     started_at = datetime.now(UTC)
-    limits = Limits(
-        requests_per_second=config.requests_per_second, exclude_paths=config.exclude_paths
-    )
-    with ScopedClient(target, limits=limits, ca_file=ca_file) as client:
+    speed = config.requests_per_second
+    details: dict[str, Any] = {}
+    if not target.is_local:
+        if authorisation is None:
+            raise NotAuthorised("Every site except localhost needs an authorisation file.")
+        target = permit(authorisation, target, started_at.astimezone().date())
+        speed = min(speed, authorisation.requests_per_second)
+        details = {
+            "permission": f"{authorisation.type}, until {authorisation.expires_on}",
+            "publication": authorisation.publication,
+        }
+    limits = Limits(requests_per_second=speed, exclude_paths=config.exclude_paths)
+    headers = authorisation.required_headers if authorisation else {}
+    with ScopedClient(target, limits=limits, ca_file=ca_file, extra_headers=headers) as client:
         collected = Collector(client, target, config.max_pages).collect()
     site = collected.site
     return ScanResult(
@@ -44,6 +64,7 @@ def scan(target: Target, config: Config, *, ca_file: Path | None = None) -> Scan
         target=site.target,
         started_at=started_at,
         settings=limits,
+        **details,
         max_pages=config.max_pages,
         reached=isinstance(site.home, Page),
         pages_visited=tuple(page.url for page in site.pages),

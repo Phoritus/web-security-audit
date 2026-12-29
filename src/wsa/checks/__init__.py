@@ -13,7 +13,7 @@ from wsa.checks.headers import (
 )
 from wsa.checks.libraries import check_libraries
 from wsa.checks.transport import check_certificate, check_https_redirect, check_old_tls
-from wsa.models import Finding, SiteSnapshot
+from wsa.models import Finding, SiteSnapshot, Unavailable
 
 CHECKS: tuple[Callable[[SiteSnapshot], Finding], ...] = (
     check_https_redirect,
@@ -34,3 +34,8 @@ CHECKS: tuple[Callable[[SiteSnapshot], Finding], ...] = (
 
 def run_checks(site: SiteSnapshot) -> list[Finding]:
     return [check(site) for check in CHECKS]
+
+
+def known_check_ids() -> set[str]:
+    nothing = SiteSnapshot(target="https://example.com", home=Unavailable(reason="No scan"))
+    return {finding.id for finding in run_checks(nothing)}

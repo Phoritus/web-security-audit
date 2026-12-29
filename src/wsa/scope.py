@@ -31,6 +31,8 @@ class Target:
     url: httpx.URL
     host: str
     port: int
+    is_training: bool = False
+    """A practice machine on a private network, confirmed by an authorisation file."""
 
     @classmethod
     def parse(cls, text: str) -> "Target":
@@ -49,12 +51,21 @@ class Target:
 
     @property
     def is_local(self) -> bool:
-        if self.host == "localhost":
-            return True
-        try:
-            return ip_address(self.host).is_loopback
-        except ValueError:
-            return False
+        address = parse_ip(self.host)
+        return self.host == "localhost" or (address is not None and address.is_loopback)
+
+
+def parse_ip(text: str) -> IPAddress | None:
+    try:
+        return ip_address(text)
+    except ValueError:
+        return None
+
+
+def is_private_machine(address: IPAddress) -> bool:
+    """Tell a machine on a private network apart from this computer and special addresses."""
+    special = address.is_loopback or address.is_link_local or address.is_unspecified
+    return address.is_private and not special
 
 
 def effective_port(url: httpx.URL) -> int | None:
@@ -76,8 +87,8 @@ def check_scope(target: Target, url: httpx.URL, addresses: Sequence[IPAddress]) 
       3. The port is the target's port, otherwise WRONG_PORT. One exception: when the
          target uses port 80 or 443, both are allowed, so an HTTP to HTTPS redirect works.
       4. There is at least one address and every address is acceptable, otherwise
-         WRONG_ADDRESS. A local target needs loopback addresses. Any other target
-         needs public ones.
+         WRONG_ADDRESS. A local target needs loopback addresses, a training machine
+         needs private ones, and any other target needs public ones.
     """
     port = effective_port(url)
     if port is None:
@@ -88,8 +99,15 @@ def check_scope(target: Target, url: httpx.URL, addresses: Sequence[IPAddress]) 
     allowed_ports = web_ports if target.port in web_ports else {target.port}
     if port not in allowed_ports:
         return ScopeVerdict.WRONG_PORT
-    # is_global also rejects shared ranges such as 100.64.0.0/10, which is_private misses.
-    acceptable = [a.is_loopback if target.is_local else a.is_global for a in addresses]
-    if not acceptable or not all(acceptable):
+    if not addresses or not all(_is_acceptable(target, address) for address in addresses):
         return ScopeVerdict.WRONG_ADDRESS
     return ScopeVerdict.IN_SCOPE
+
+
+def _is_acceptable(target: Target, address: IPAddress) -> bool:
+    if target.is_local:
+        return address.is_loopback
+    if target.is_training:
+        return is_private_machine(address)
+    # is_global also rejects shared ranges such as 100.64.0.0/10, which is_private misses.
+    return address.is_global
