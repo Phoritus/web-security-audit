@@ -1,0 +1,14 @@
+Found: 5
+  LIB-01  jQuery 1.11.3 has known vulnerabilities
+  HDR-02  No Content Security Policy
+  HDR-03  X-Content-Type-Options is missing
+  CKE-01  The session cookie i_like_gitea has no SameSite value
+  INF-01  The page footer shows the exact Gitea version
+Missed: 0
+Not in the answer list: 1
+  ZAP-90003  Sub Resource Integrity Attribute Missing
+Out of reach: 4
+  Remote code execution, CVE-2018-18926
+  Two-factor login can be skipped, CVE-2019-11576
+  The server can be made to send requests, CVE-2018-15192
+  Files can be deleted, CVE-2019-1000002

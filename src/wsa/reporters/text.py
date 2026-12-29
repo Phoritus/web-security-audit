@@ -24,7 +24,7 @@ def evaluation_as_text(score: Evaluation) -> str:
     groups = {
         "Found": [f"{problem.check}  {problem.what}" for problem in score.found],
         "Missed": [f"{problem.check}  {problem.what}" for problem in score.missed],
-        "False alarms": [f"{alarm.id}  {alarm.title}" for alarm in score.false_alarms],
+        "Not in the answer list": [f"{item.id}  {item.title}" for item in score.unlisted],
         "Out of reach": [problem.what for problem in score.out_of_reach],
     }
     lines = []

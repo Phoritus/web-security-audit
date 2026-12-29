@@ -1,0 +1,388 @@
+{
+  "tool_version": "0.1.0",
+  "target": "http://localhost:3001",
+  "started_at": "2026-12-29T06:00:58.178632Z",
+  "scan_type": "passive and active",
+  "permission": "This computer",
+  "publication": null,
+  "settings": {
+    "requests_per_second": 1.0,
+    "timeout_seconds": 10.0,
+    "max_response_bytes": 2000000,
+    "max_redirects": 5,
+    "exclude_paths": []
+  },
+  "max_pages": 10,
+  "reached": true,
+  "pages_visited": [
+    "http://localhost:3001"
+  ],
+  "blocked_redirects": [],
+  "stopped_early": null,
+  "findings": [
+    {
+      "id": "TLS-01",
+      "title": "HTTPS is available and HTTP redirects to it",
+      "status": "NOT APPLICABLE",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "Plain HTTP is normal for a site on this computer.",
+      "why_it_matters": "Plain HTTP can be read and changed by anyone on the same network, including passwords and page content.",
+      "how_to_fix": "Install a certificate (Let's Encrypt is free), then answer every HTTP request with a 301 redirect to the same address over HTTPS.",
+      "how_to_retest": "Run the scan again, or check the Location header in 'curl -sI http://your-site/'.",
+      "reference": [
+        "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+        "https://wstg.owasp.org/latest/13-Weak_Cryptography/03-Sensitive_Information_Sent_via_Unencrypted_Channels"
+      ]
+    },
+    {
+      "id": "TLS-02",
+      "title": "The certificate is valid and not close to expiry",
+      "status": "NOT APPLICABLE",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "The site was opened over HTTP.",
+      "why_it_matters": "Browsers block a site whose certificate is expired or wrong. Visitors who click past the warning lose the protection of HTTPS.",
+      "how_to_fix": "Renew the certificate for the exact host name and automate the renewal.",
+      "how_to_retest": "Run the scan again, or open the certificate details in your browser.",
+      "reference": [
+        "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+        "https://wstg.owasp.org/latest/13-Weak_Cryptography/01-Weak_Transport_Layer_Security"
+      ]
+    },
+    {
+      "id": "TLS-03",
+      "title": "Old TLS versions are not accepted",
+      "status": "NOT APPLICABLE",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "The site was opened over HTTP.",
+      "why_it_matters": "TLS 1.0 and 1.1 use outdated cryptography and were retired in 2021. Accepting them can also break rules such as PCI DSS.",
+      "how_to_fix": "Allow only TLS 1.2 and TLS 1.3 in the web server, CDN or load balancer settings.",
+      "how_to_retest": "Run the scan again after the server has reloaded its settings.",
+      "reference": [
+        "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+        "https://wstg.owasp.org/latest/13-Weak_Cryptography/01-Weak_Transport_Layer_Security",
+        "https://www.rfc-editor.org/rfc/rfc8996"
+      ]
+    },
+    {
+      "id": "HDR-01",
+      "title": "Browsers are told to always use HTTPS (HSTS)",
+      "status": "NOT APPLICABLE",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "The page was served over HTTP, where browsers ignore HSTS.",
+      "why_it_matters": "Without HSTS, a visit that starts over HTTP can be intercepted on an untrusted network, such as public Wi-Fi, before the site redirects to HTTPS.",
+      "how_to_fix": "Send 'Strict-Transport-Security: max-age=31536000' on every HTTPS response. Start with a short max-age and raise it once the whole site works over HTTPS, because browsers will refuse plain HTTP until it expires.",
+      "how_to_retest": "Run the scan again, or look for the header in 'curl -sI https://your-site/'.",
+      "reference": [
+        "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+        "https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/06-HTTP_Strict_Transport_Security",
+        "https://www.rfc-editor.org/rfc/rfc6797"
+      ]
+    },
+    {
+      "id": "HDR-02",
+      "title": "No effective policy limits which scripts can run (CSP)",
+      "status": "FAIL",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "The page has no Content-Security-Policy.",
+      "why_it_matters": "If an attacker manages to insert a script into a page, a good policy stops the browser from running it. It is a second line of defence, not a hole by itself.",
+      "how_to_fix": "Start with \"Content-Security-Policy: default-src 'self'\". Move inline scripts into files or give them a nonce. Test with Content-Security-Policy-Report-Only first.",
+      "how_to_retest": "Run the scan again and check the browser console for blocked files.",
+      "reference": [
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://top10.owasp.org/2025/A05_2025-Injection/",
+        "https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/10-Content_Security_Policy"
+      ]
+    },
+    {
+      "id": "HDR-03",
+      "title": "Clickjacking, content type and referrer protections are set",
+      "status": "PASS",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "No problem. Referrer-Policy is not set, and browsers use a safe default.",
+      "why_it_matters": "Without them, another site can show your pages in a hidden frame and trick visitors into clicking, a browser can treat an upload as a script, or full page addresses can leak.",
+      "how_to_fix": "Send \"Content-Security-Policy: frame-ancestors 'self'\", 'X-Content-Type-Options: nosniff' and 'Referrer-Policy: strict-origin-when-cross-origin'.",
+      "how_to_retest": "Run the scan again, or look for the headers in 'curl -sI https://your-site/'.",
+      "reference": [
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://wstg.owasp.org/latest/15-Client-side/08-Clickjacking",
+        "https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/12-Additional_Browser_Security_Controls"
+      ]
+    },
+    {
+      "id": "CKE-01",
+      "title": "Session cookies are protected",
+      "status": "NOT TESTED",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "No session cookie was seen. A site may set one only after login.",
+      "why_it_matters": "A session cookie is the key to a logged-in account. Without these settings it can travel over plain HTTP (Secure), be read by an inserted script (HttpOnly) or be sent along with a request that another site triggers (SameSite).",
+      "how_to_fix": "Set the cookie with 'Secure; HttpOnly; SameSite=Lax' in your framework's settings.",
+      "how_to_retest": "Delete your cookies, run the scan again and compare the names in the evidence.",
+      "reference": [
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://wstg.owasp.org/latest/10-Session_Management/02-Cookies_Attributes"
+      ]
+    },
+    {
+      "id": "COR-01",
+      "title": "Other websites cannot read private responses (CORS)",
+      "status": "PASS",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "An unknown website was not trusted. Only this address was tested.",
+      "why_it_matters": "CORS lets a site share responses with other websites. If it trusts every website and allows cookies, a malicious page can read a logged-in visitor's private data.",
+      "how_to_fix": "Compare the Origin header with a fixed list of trusted sites. Never copy it into the answer unchecked, and never trust 'null'.",
+      "how_to_retest": "Run the scan again with an API address as the target, as APIs often differ.",
+      "reference": [
+        "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/",
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://wstg.owasp.org/latest/15-Client-side/07-Cross_Origin_Resource_Sharing"
+      ]
+    },
+    {
+      "id": "INF-01",
+      "title": "Responses reveal exact software versions",
+      "status": "FAIL",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "Server: Apache/2.4.10 (Debian)\nX-Powered-By: PHP/7.0.28",
+      "why_it_matters": "An exact version tells an attacker which known problems to try first. Hiding it is a small step. Keeping the software updated matters more.",
+      "how_to_fix": "Turn the version off, for example 'server_tokens off' in nginx, 'ServerTokens Prod' in Apache or 'expose_php = Off' in PHP. Then check for updates.",
+      "how_to_retest": "Run the scan again, or look at the headers in 'curl -sI https://your-site/'.",
+      "reference": [
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://wstg.owasp.org/latest/05-Information_Gathering/02-Fingerprint_Web_Server"
+      ]
+    },
+    {
+      "id": "INF-02",
+      "title": "Error pages do not show stack traces or internal paths",
+      "status": "PASS",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001/wsa-missing-6c582787452a2356",
+      "evidence": "A missing page showed no internal details. Other errors were not provoked.",
+      "why_it_matters": "Error details show attackers how the code is built and where files are stored. They sometimes include passwords or personal data.",
+      "how_to_fix": "Turn off debug mode in production. Show a simple error page and log the details.",
+      "how_to_retest": "Run the scan again, then cause a real error on a test copy of the site.",
+      "reference": [
+        "https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/",
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://wstg.owasp.org/latest/12-Error_Handling/01-Improper_Error_Handling"
+      ]
+    },
+    {
+      "id": "CNT-01",
+      "title": "Secure pages do not load content over HTTP",
+      "status": "NOT APPLICABLE",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "No page was opened over HTTPS.",
+      "why_it_matters": "A file loaded over HTTP can be changed on the way. A changed script controls the whole page, and a form that submits over HTTP reveals what the visitor typed.",
+      "how_to_fix": "Change the addresses to https://, or host the files on your own site.",
+      "how_to_retest": "Run the scan again and look for mixed content warnings in the browser console.",
+      "reference": [
+        "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+        "https://wstg.owasp.org/latest/13-Weak_Cryptography/03-Sensitive_Information_Sent_via_Unencrypted_Channels"
+      ]
+    },
+    {
+      "id": "CNT-02",
+      "title": "External scripts are known and protected",
+      "status": "PASS",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "No external scripts on 1 pages.",
+      "why_it_matters": "A script from another site has full control of your page. If that site is hacked, so are your visitors. An integrity value makes the browser refuse a changed file.",
+      "how_to_fix": "Remove scripts you do not need. Host the rest yourself, or add integrity and crossorigin attributes. Services that change their script often cannot use integrity.",
+      "how_to_retest": "Run the scan again and compare the list of scripts.",
+      "reference": [
+        "https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/",
+        "https://top10.owasp.org/2025/A08_2025-Software_or_Data_Integrity_Failures/",
+        "https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity"
+      ]
+    },
+    {
+      "id": "LIB-01",
+      "title": "JavaScript libraries with known vulnerabilities",
+      "status": "FAIL",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "url": "http://localhost:3001/misc/jquery.js",
+      "evidence": "jquery 1.4.4 (http://localhost:3001/misc/jquery.js): CVE-2011-4969, CVE-2012-6708, CVE-2020-7656, CVE-2015-9251, jQuery 1.x and 2.x are End-of-Life and no longer receiving security updates, CVE-2019-11358, CVE-2020-11023",
+      "why_it_matters": "Attackers look for old libraries because the problems and the attacks are public. A known problem matters only if your site uses the affected feature.",
+      "how_to_fix": "Update each listed library to a supported version, then test your pages.",
+      "how_to_retest": "Run the scan again and compare the versions.",
+      "reference": [
+        "https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/",
+        "https://wstg.owasp.org/latest/05-Information_Gathering/08-Fingerprint_Web_Application_Framework",
+        "https://retirejs.github.io/retire.js/"
+      ]
+    },
+    {
+      "id": "ZAP",
+      "title": "The active scan ran to the end",
+      "status": "NOT TESTED",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001",
+      "evidence": "ZAP reached the time limit of 10 minutes, so it is incomplete. The gateway passed about 11225 requests to the site. It blocked 1725 that were out of scope: firefox.settings.services.mozilla.com, zap.\nZAP also noted, for information: Information Disclosure - Suspicious Comments, Modern Web Application, Session Management Response Identified, User Controllable HTML Element Attribute (Potential XSS).",
+      "why_it_matters": "Some problems show only when a scanner sends test attacks.",
+      "how_to_fix": "Nothing to fix. Look at each ZAP alert by hand.",
+      "how_to_retest": "Run the active scan again.",
+      "reference": [
+        "https://www.zaproxy.org/docs/"
+      ]
+    },
+    {
+      "id": "ZAP-20020-3",
+      "title": "Apache HTTP Server Version with Known Vulnerabilities",
+      "status": "NEEDS REVIEW",
+      "severity": "HIGH",
+      "confidence": "LOW",
+      "url": "http://localhost:3001/",
+      "evidence": "GET http://localhost:3001/",
+      "why_it_matters": "The server disclosed the version of a server side technology it is running via an HTTP response header, and that version is affected by known vulnerabilities. The version, header and vulnerabilities, listed by severity, are given in the other info. See the references for the details of each. Note that some distributions backport security fixes without changing the version number, so check whether the fixes have actually been applied before reporting these as confirmed.",
+      "how_to_fix": "Upgrade Apache HTTP Server to a supported version which includes fixes for the listed vulnerabilities. Also configure the server not to disclose its version, e.g. by setting \"ServerTokens Prod\" and \"ServerSignature Off\".",
+      "how_to_retest": "Repeat the request by hand first. After a fix, run the active scan again.",
+      "reference": [
+        "https://httpd.apache.org/security/vulnerabilities_24.html",
+        "https://httpd.apache.org/security/",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/apache-known-vulnerabilities/#cve-2016-8743",
+        "https://www.zaproxy.org/docs/alerts/20020-3/"
+      ]
+    },
+    {
+      "id": "ZAP-20020-1",
+      "title": "PHP Version with Known Vulnerabilities",
+      "status": "NEEDS REVIEW",
+      "severity": "HIGH",
+      "confidence": "LOW",
+      "url": "http://localhost:3001/",
+      "evidence": "GET http://localhost:3001/",
+      "why_it_matters": "The server disclosed the version of a server side technology it is running via an HTTP response header, and that version is affected by known vulnerabilities. The version, header and vulnerabilities, listed by severity, are given in the other info. See the references for the details of each. Note that some distributions backport security fixes without changing the version number, so check whether the fixes have actually been applied before reporting these as confirmed.",
+      "how_to_fix": "Upgrade PHP to a supported version which includes fixes for the listed vulnerabilities. Also configure the server not to disclose the PHP version, e.g. by setting \"expose_php = Off\" in php.ini and suppressing version details in the \"Server\" header.",
+      "how_to_retest": "Repeat the request by hand first. After a fix, run the active scan again.",
+      "reference": [
+        "https://www.php.net/supported-versions.php",
+        "https://github.com/php/php-src/security/advisories",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2023-3824",
+        "https://www.zaproxy.org/docs/alerts/20020-1/"
+      ]
+    },
+    {
+      "id": "ZAP-10202",
+      "title": "Absence of Anti-CSRF Tokens",
+      "status": "NEEDS REVIEW",
+      "severity": "MEDIUM",
+      "confidence": "LOW",
+      "url": "http://localhost:3001/",
+      "evidence": "GET http://localhost:3001/\nGET http://localhost:3001/misc/*.css$\nGET http://localhost:3001/sitemap.xml\nZAP counted 5 cases.",
+      "why_it_matters": "No Anti-CSRF tokens were found in a HTML submission form. A cross-site request forgery is an attack that involves forcing a victim to send an HTTP request to a target destination without their knowledge or intent in order to perform an action as the victim. The underlying cause is application functionality using predictable URL/form actions in a repeatable way. The nature of the attack is that CSRF exploits the trust that a web site has for a user. By contrast, cross-site scripting (XSS) exploits the trust that a user has for a web site. Like XSS, CSRF attacks are not necessarily cross-site, but they can be. Cross-site request forgery is also known as CSRF, XSRF, one-click attack, session riding, confused deputy, and sea surf. CSRF attacks are effective in a number of situations, including: * The victim has an active session on the target site. * The victim is authenticated via HTTP auth on the target site. * The victim is on the same local network as the target site. CSRF has primarily been used to perform an action against a target site using the victim's privileges, but recent techniques have been discovered to disclose information by gaining access to the response. The risk of information disclosure is dramatically increased when the target site is vulnerable to XSS, because XSS can be used as a platform for CSRF, allowing the attack to operate within the bounds of the same-origin policy.",
+      "how_to_fix": "Phase: Architecture and Design Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, use anti-CSRF packages such as the OWASP CSRFGuard. Phase: Implementation Ensure that your application is free of cross-site scripting issues, because most CSRF defenses can be bypassed using attacker-controlled script. Phase: Architecture and Design Generate a unique nonce for each form, place the nonce into the form, and verify the nonce upon receipt of the form. Be sure that the nonce is not predictable (CWE-330). Note that this can be bypassed using XSS. Identify especially dangerous operations. When the user performs a dangerous operation, send a separate confirmation request to ensure that the user intended to perform that operation. Note that this can be bypassed using XSS. Use the ESAPI Session Management control. This control includes a component for CSRF. Do not use the GET method for any request that triggers a state change. Phase: Implementation Check the HTTP Referer header to see if the request originated from an expected page. This could break legitimate functionality, because users or proxies may have disabled sending the Referer for privacy reasons.",
+      "how_to_retest": "Repeat the request by hand first. After a fix, run the active scan again.",
+      "reference": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+        "https://cwe.mitre.org/data/definitions/352.html",
+        "https://www.zaproxy.org/docs/alerts/10202/"
+      ]
+    },
+    {
+      "id": "ZAP-10020-1",
+      "title": "Missing Anti-clickjacking Header",
+      "status": "NEEDS REVIEW",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "url": "http://localhost:3001/install.php",
+      "evidence": "GET http://localhost:3001/install.php, parameter x-frame-options\nGET http://localhost:3001/xmlrpc.php, parameter x-frame-options\nZAP counted 5 cases.",
+      "why_it_matters": "The response does not protect against 'ClickJacking' attacks. It should include either Content-Security-Policy with 'frame-ancestors' directive or X-Frame-Options.",
+      "how_to_fix": "Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app. If you expect the page to be framed only by pages on your server (e.g. it's part of a FRAMESET) then you'll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy's \"frame-ancestors\" directive.",
+      "how_to_retest": "Repeat the request by hand first. After a fix, run the active scan again.",
+      "reference": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options",
+        "https://www.zaproxy.org/docs/alerts/10020-1/"
+      ]
+    },
+    {
+      "id": "ZAP-10054-1",
+      "title": "Cookie without SameSite Attribute",
+      "status": "NEEDS REVIEW",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "url": "http://localhost:3001/update.php",
+      "evidence": "GET http://localhost:3001/update.php, parameter SESS288597b665ce771a33d9fe7bf818c7cb",
+      "why_it_matters": "A cookie has been set without the SameSite attribute, which means that the cookie can be sent as a result of a 'cross-site' request. The SameSite attribute is an effective counter measure to cross-site request forgery, cross-site script inclusion, and timing attacks.",
+      "how_to_fix": "Ensure that the SameSite attribute is set to either 'lax' or ideally 'strict' for all cookies.",
+      "how_to_retest": "Repeat the request by hand first. After a fix, run the active scan again.",
+      "reference": [
+        "https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-cookie-same-site",
+        "https://www.zaproxy.org/docs/alerts/10054-1/"
+      ]
+    },
+    {
+      "id": "ZAP-10009",
+      "title": "In Page Banner Information Leak",
+      "status": "NEEDS REVIEW",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "url": "http://localhost:3001/includes/",
+      "evidence": "GET http://localhost:3001/includes/\nGET http://localhost:3001/misc/\nGET http://localhost:3001/modules/\nZAP counted 5 cases.",
+      "why_it_matters": "The server returned a version banner string in the response content. Such information leaks may allow attackers to further target specific issues impacting the product and version in use.",
+      "how_to_fix": "Configure the server to prevent such information leaks. For example: Under Tomcat this is done via the \"server\" directive and implementation of custom error pages. Under Apache this is done via the \"ServerSignature\" and \"ServerTokens\" directives.",
+      "how_to_retest": "Repeat the request by hand first. After a fix, run the active scan again.",
+      "reference": [
+        "https://owasp.org/www-project-web-security-testing-guide/v41/4-Web_Application_Security_Testing/08-Testing_for_Error_Handling/",
+        "https://www.zaproxy.org/docs/alerts/10009/"
+      ]
+    },
+    {
+      "id": "ZAP-10023",
+      "title": "Information Disclosure - Debug Error Messages",
+      "status": "NEEDS REVIEW",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "url": "http://localhost:3001/CHANGELOG.txt",
+      "evidence": "GET http://localhost:3001/CHANGELOG.txt",
+      "why_it_matters": "The response appeared to contain common error messages returned by platforms such as ASP.NET, and Web-servers such as IIS and Apache. You can configure the list of common debug messages.",
+      "how_to_fix": "Disable debugging messages before pushing to production.",
+      "how_to_retest": "Repeat the request by hand first. After a fix, run the active scan again.",
+      "reference": [
+        "https://www.zaproxy.org/docs/alerts/10023/"
+      ]
+    },
+    {
+      "id": "ZAP-10021",
+      "title": "X-Content-Type-Options Header Missing",
+      "status": "NEEDS REVIEW",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "url": "http://localhost:3001/misc/favicon.ico",
+      "evidence": "GET http://localhost:3001/misc/favicon.ico, parameter x-content-type-options\nGET http://localhost:3001/misc/jquery.once.js, parameter x-content-type-options\nGET http://localhost:3001/robots.txt, parameter x-content-type-options\nZAP counted 5 cases.",
+      "why_it_matters": "The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.",
+      "how_to_fix": "Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages. If possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.",
+      "how_to_retest": "Repeat the request by hand first. After a fix, run the active scan again.",
+      "reference": [
+        "https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)",
+        "https://owasp.org/www-community/Security_Headers",
+        "https://www.zaproxy.org/docs/alerts/10021/"
+      ]
+    }
+  ]
+}

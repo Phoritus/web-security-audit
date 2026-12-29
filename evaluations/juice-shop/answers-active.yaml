@@ -1,0 +1,33 @@
+# Written before the first active scan, from the source code at tag v20.5.0 and ZAP's own list of rules.
+target: OWASP Juice Shop v20.5.0 (Node.js), active scan
+problems:
+  - check: COR-01
+    what: Every website may read the responses
+    evidence: "Access-Control-Allow-Origin: *"
+    source: server.ts calls cors() without a list of trusted sites
+  - check: HDR-02
+    what: No Content Security Policy
+    evidence: no Content-Security-Policy
+    source: server.ts uses only noSniff and frameguard from helmet
+  - check: ZAP-90022
+    what: Errors under /api and /rest show a stack trace
+    source: server.ts uses errorhandler()
+  - check: ZAP-40018
+    what: SQL injection in the product search
+    evidence: /rest/products/search
+    source: routes/search.ts puts the parameter q into the query text
+  - check: ZAP-40018
+    what: SQL injection in the login form
+    evidence: /rest/user/login
+    source: challenge "Login Admin"
+  - check: ZAP-40026
+    what: Cross-site scripting in the search field
+    source: challenge "DOM XSS"
+  - check: ZAP-10033
+    what: Confidential files can be downloaded from /ftp
+    evidence: /ftp
+    source: server.ts lists the folder with serveIndex, and robots.txt names it
+  - what: One user can open another user's basket
+    source: challenge "View Basket"
+  - what: The login has a guessable admin password
+    source: challenge "Password Strength"

@@ -1,0 +1,255 @@
+{
+  "tool_version": "0.1.0",
+  "target": "http://localhost:3000",
+  "started_at": "2026-12-29T06:01:04.907247Z",
+  "scan_type": "passive and active",
+  "permission": "This computer",
+  "publication": null,
+  "settings": {
+    "requests_per_second": 1.0,
+    "timeout_seconds": 10.0,
+    "max_response_bytes": 2000000,
+    "max_redirects": 5,
+    "exclude_paths": []
+  },
+  "max_pages": 10,
+  "reached": true,
+  "pages_visited": [
+    "http://localhost:3000"
+  ],
+  "blocked_redirects": [],
+  "stopped_early": null,
+  "findings": [
+    {
+      "id": "TLS-01",
+      "title": "HTTPS is available and HTTP redirects to it",
+      "status": "NOT APPLICABLE",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "Plain HTTP is normal for a site on this computer.",
+      "why_it_matters": "Plain HTTP can be read and changed by anyone on the same network, including passwords and page content.",
+      "how_to_fix": "Install a certificate (Let's Encrypt is free), then answer every HTTP request with a 301 redirect to the same address over HTTPS.",
+      "how_to_retest": "Run the scan again, or check the Location header in 'curl -sI http://your-site/'.",
+      "reference": [
+        "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+        "https://wstg.owasp.org/latest/13-Weak_Cryptography/03-Sensitive_Information_Sent_via_Unencrypted_Channels"
+      ]
+    },
+    {
+      "id": "TLS-02",
+      "title": "The certificate is valid and not close to expiry",
+      "status": "NOT APPLICABLE",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "The site was opened over HTTP.",
+      "why_it_matters": "Browsers block a site whose certificate is expired or wrong. Visitors who click past the warning lose the protection of HTTPS.",
+      "how_to_fix": "Renew the certificate for the exact host name and automate the renewal.",
+      "how_to_retest": "Run the scan again, or open the certificate details in your browser.",
+      "reference": [
+        "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+        "https://wstg.owasp.org/latest/13-Weak_Cryptography/01-Weak_Transport_Layer_Security"
+      ]
+    },
+    {
+      "id": "TLS-03",
+      "title": "Old TLS versions are not accepted",
+      "status": "NOT APPLICABLE",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "The site was opened over HTTP.",
+      "why_it_matters": "TLS 1.0 and 1.1 use outdated cryptography and were retired in 2021. Accepting them can also break rules such as PCI DSS.",
+      "how_to_fix": "Allow only TLS 1.2 and TLS 1.3 in the web server, CDN or load balancer settings.",
+      "how_to_retest": "Run the scan again after the server has reloaded its settings.",
+      "reference": [
+        "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+        "https://wstg.owasp.org/latest/13-Weak_Cryptography/01-Weak_Transport_Layer_Security",
+        "https://www.rfc-editor.org/rfc/rfc8996"
+      ]
+    },
+    {
+      "id": "HDR-01",
+      "title": "Browsers are told to always use HTTPS (HSTS)",
+      "status": "NOT APPLICABLE",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "The page was served over HTTP, where browsers ignore HSTS.",
+      "why_it_matters": "Without HSTS, a visit that starts over HTTP can be intercepted on an untrusted network, such as public Wi-Fi, before the site redirects to HTTPS.",
+      "how_to_fix": "Send 'Strict-Transport-Security: max-age=31536000' on every HTTPS response. Start with a short max-age and raise it once the whole site works over HTTPS, because browsers will refuse plain HTTP until it expires.",
+      "how_to_retest": "Run the scan again, or look for the header in 'curl -sI https://your-site/'.",
+      "reference": [
+        "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+        "https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/06-HTTP_Strict_Transport_Security",
+        "https://www.rfc-editor.org/rfc/rfc6797"
+      ]
+    },
+    {
+      "id": "HDR-02",
+      "title": "No effective policy limits which scripts can run (CSP)",
+      "status": "FAIL",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "The page has no Content-Security-Policy.",
+      "why_it_matters": "If an attacker manages to insert a script into a page, a good policy stops the browser from running it. It is a second line of defence, not a hole by itself.",
+      "how_to_fix": "Start with \"Content-Security-Policy: default-src 'self'\". Move inline scripts into files or give them a nonce. Test with Content-Security-Policy-Report-Only first.",
+      "how_to_retest": "Run the scan again and check the browser console for blocked files.",
+      "reference": [
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://top10.owasp.org/2025/A05_2025-Injection/",
+        "https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/10-Content_Security_Policy"
+      ]
+    },
+    {
+      "id": "HDR-03",
+      "title": "Clickjacking, content type and referrer protections are set",
+      "status": "PASS",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "No problem. Referrer-Policy is not set, and browsers use a safe default.",
+      "why_it_matters": "Without them, another site can show your pages in a hidden frame and trick visitors into clicking, a browser can treat an upload as a script, or full page addresses can leak.",
+      "how_to_fix": "Send \"Content-Security-Policy: frame-ancestors 'self'\", 'X-Content-Type-Options: nosniff' and 'Referrer-Policy: strict-origin-when-cross-origin'.",
+      "how_to_retest": "Run the scan again, or look for the headers in 'curl -sI https://your-site/'.",
+      "reference": [
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://wstg.owasp.org/latest/15-Client-side/08-Clickjacking",
+        "https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/12-Additional_Browser_Security_Controls"
+      ]
+    },
+    {
+      "id": "CKE-01",
+      "title": "Session cookies are protected",
+      "status": "NOT TESTED",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "No session cookie was seen. A site may set one only after login.",
+      "why_it_matters": "A session cookie is the key to a logged-in account. Without these settings it can travel over plain HTTP (Secure), be read by an inserted script (HttpOnly) or be sent along with a request that another site triggers (SameSite).",
+      "how_to_fix": "Set the cookie with 'Secure; HttpOnly; SameSite=Lax' in your framework's settings.",
+      "how_to_retest": "Delete your cookies, run the scan again and compare the names in the evidence.",
+      "reference": [
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://wstg.owasp.org/latest/10-Session_Management/02-Cookies_Attributes"
+      ]
+    },
+    {
+      "id": "COR-01",
+      "title": "Unknown websites may be able to read responses (CORS)",
+      "status": "NEEDS REVIEW",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "Access-Control-Allow-Origin: *, without credentials. This is fine only if everything here is public.",
+      "why_it_matters": "CORS lets a site share responses with other websites. If it trusts every website and allows cookies, a malicious page can read a logged-in visitor's private data.",
+      "how_to_fix": "Compare the Origin header with a fixed list of trusted sites. Never copy it into the answer unchecked, and never trust 'null'.",
+      "how_to_retest": "Run the scan again with an API address as the target, as APIs often differ.",
+      "reference": [
+        "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/",
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://wstg.owasp.org/latest/15-Client-side/07-Cross_Origin_Resource_Sharing"
+      ]
+    },
+    {
+      "id": "INF-01",
+      "title": "Responses do not reveal exact software versions",
+      "status": "PASS",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "No version in 4 responses.",
+      "why_it_matters": "An exact version tells an attacker which known problems to try first. Hiding it is a small step. Keeping the software updated matters more.",
+      "how_to_fix": "Turn the version off, for example 'server_tokens off' in nginx, 'ServerTokens Prod' in Apache or 'expose_php = Off' in PHP. Then check for updates.",
+      "how_to_retest": "Run the scan again, or look at the headers in 'curl -sI https://your-site/'.",
+      "reference": [
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://wstg.owasp.org/latest/05-Information_Gathering/02-Fingerprint_Web_Server"
+      ]
+    },
+    {
+      "id": "INF-02",
+      "title": "Error pages do not show stack traces or internal paths",
+      "status": "PASS",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000/wsa-missing-9fb4c00356d5193f",
+      "evidence": "A missing page showed no internal details. Other errors were not provoked.",
+      "why_it_matters": "Error details show attackers how the code is built and where files are stored. They sometimes include passwords or personal data.",
+      "how_to_fix": "Turn off debug mode in production. Show a simple error page and log the details.",
+      "how_to_retest": "Run the scan again, then cause a real error on a test copy of the site.",
+      "reference": [
+        "https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/",
+        "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+        "https://wstg.owasp.org/latest/12-Error_Handling/01-Improper_Error_Handling"
+      ]
+    },
+    {
+      "id": "CNT-01",
+      "title": "Secure pages do not load content over HTTP",
+      "status": "NOT APPLICABLE",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "No page was opened over HTTPS.",
+      "why_it_matters": "A file loaded over HTTP can be changed on the way. A changed script controls the whole page, and a form that submits over HTTP reveals what the visitor typed.",
+      "how_to_fix": "Change the addresses to https://, or host the files on your own site.",
+      "how_to_retest": "Run the scan again and look for mixed content warnings in the browser console.",
+      "reference": [
+        "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+        "https://wstg.owasp.org/latest/13-Weak_Cryptography/03-Sensitive_Information_Sent_via_Unencrypted_Channels"
+      ]
+    },
+    {
+      "id": "CNT-02",
+      "title": "External scripts are known and protected",
+      "status": "PASS",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "No external scripts on 1 pages.",
+      "why_it_matters": "A script from another site has full control of your page. If that site is hacked, so are your visitors. An integrity value makes the browser refuse a changed file.",
+      "how_to_fix": "Remove scripts you do not need. Host the rest yourself, or add integrity and crossorigin attributes. Services that change their script often cannot use integrity.",
+      "how_to_retest": "Run the scan again and compare the list of scripts.",
+      "reference": [
+        "https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/",
+        "https://top10.owasp.org/2025/A08_2025-Software_or_Data_Integrity_Failures/",
+        "https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity"
+      ]
+    },
+    {
+      "id": "LIB-01",
+      "title": "JavaScript libraries have no known vulnerabilities",
+      "status": "NOT TESTED",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "3 scripts were read, but no known library was recognised.",
+      "why_it_matters": "Attackers look for old libraries because the problems and the attacks are public. A known problem matters only if your site uses the affected feature.",
+      "how_to_fix": "Update each listed library to a supported version, then test your pages.",
+      "how_to_retest": "Run the scan again and compare the versions.",
+      "reference": [
+        "https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/",
+        "https://wstg.owasp.org/latest/05-Information_Gathering/08-Fingerprint_Web_Application_Framework",
+        "https://retirejs.github.io/retire.js/"
+      ]
+    },
+    {
+      "id": "ZAP",
+      "title": "The active scan ran to the end",
+      "status": "PASS",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "url": "http://localhost:3000",
+      "evidence": "The gateway passed about 2018 requests to the site. It blocked 133 that were out of scope: firefox.settings.services.mozilla.com, zap.\nZAP also noted, for information: Modern Web Application.",
+      "why_it_matters": "Some problems show only when a scanner sends test attacks.",
+      "how_to_fix": "Nothing to fix. Look at each ZAP alert by hand.",
+      "how_to_retest": "Run the active scan again.",
+      "reference": [
+        "https://www.zaproxy.org/docs/"
+      ]
+    }
+  ]
+}

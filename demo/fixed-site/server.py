@@ -22,7 +22,9 @@ LAYOUT = """<!doctype html>
 # HDR-01, HDR-02 and HDR-03
 SECURITY_HEADERS = {
     "Strict-Transport-Security": "max-age=31536000",
-    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; form-action 'self'",
+    "Content-Security-Policy": (
+        "default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
+    ),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
 }

@@ -34,8 +34,11 @@ def compare(before: ScanResult, after: ScanResult) -> Comparison:
     groups: dict[str, list[Change]] = {name: [] for name in Comparison.GROUPS}
     for check in dict.fromkeys([*new, *old]):
         first, second = old.get(check), new.get(check)
+        if second is None and check.startswith("ZAP-"):
+            # ZAP lists only problems. If it ran to the end without this one, the problem is gone.
+            second = new.get("ZAP")
         group = _group(first, second)
-        shown = second or first
+        shown = second if second and second.id == check else first
         if group and shown:
             change = Change(check=check, title=shown.title, before=first, after=second)
             groups[group].append(change)

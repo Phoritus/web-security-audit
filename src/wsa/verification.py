@@ -85,7 +85,7 @@ def require_control(
     authorisation: Authorisation | None,
     proof: Proof | None,
     now: datetime,
-    look_up: LookUp = read_txt_records,
+    look_up: LookUp | None = None,
 ) -> None:
     """Raise NotAuthorised unless an active scan is allowed at this moment.
 
@@ -97,5 +97,5 @@ def require_control(
         raise NotAuthorised(
             f"There is no valid proof that you control {target.host}. Run 'wsa verify' first."
         )
-    if find_token(client, target, proof, look_up) is None:
+    if find_token(client, target, proof, look_up or read_txt_records) is None:
         raise NotAuthorised(f"The token was not found on {target.host}.")

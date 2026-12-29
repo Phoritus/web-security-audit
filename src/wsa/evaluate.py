@@ -21,7 +21,7 @@ class KnownProblem(BaseModel):
     @field_validator("check")
     @classmethod
     def _exists(cls, check: str | None) -> str | None:
-        if check is not None and check not in known_check_ids():
+        if check and not check.startswith("ZAP-") and check not in known_check_ids():
             raise ValueError(f"there is no check called {check}")
         return check
 
@@ -38,7 +38,8 @@ class Answers(BaseModel):
 class Evaluation(Frozen):
     found: tuple[KnownProblem, ...]
     missed: tuple[KnownProblem, ...]
-    false_alarms: tuple[Finding, ...]
+    unlisted: tuple[Finding, ...]
+    """Reported, but not in the answers. A person decides: a false alarm, or a gap in the list."""
     out_of_reach: tuple[KnownProblem, ...]
 
 
@@ -50,9 +51,7 @@ def evaluate(result: ScanResult, answers: Answers) -> Evaluation:
     return Evaluation(
         found=tuple(found),
         missed=tuple(problem for problem in within_reach if problem not in found),
-        false_alarms=tuple(
-            finding for check, finding in reported.items() if check not in explained
-        ),
+        unlisted=tuple(finding for check, finding in reported.items() if check not in explained),
         out_of_reach=tuple(problem for problem in answers.problems if not problem.check),
     )
 

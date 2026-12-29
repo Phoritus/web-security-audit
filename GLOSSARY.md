@@ -28,6 +28,14 @@ _Avoid_: Safe scan
 A scan by OWASP ZAP that sends attack payloads.
 _Avoid_: Full scan, deep scan
 
+**Gateway**:
+The local proxy that an outside scanner must use, so that scope and speed limits also apply to it.
+_Avoid_: Interceptor
+
+**Alert**:
+A sign of a problem that OWASP ZAP reports. It becomes a finding that needs review.
+_Avoid_: Vulnerability
+
 **Check**:
 One question about a site with a fixed ID, such as HDR-01.
 _Avoid_: Rule, test, plugin

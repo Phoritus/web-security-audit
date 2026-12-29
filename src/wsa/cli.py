@@ -96,8 +96,17 @@ def scan(
             help="Also trust this certificate authority, for a local HTTPS site.",
         ),
     ] = None,
+    active: Annotated[
+        bool,
+        typer.Option(
+            "--active",
+            help="Also send test attacks with OWASP ZAP. Only for localhost, a site verified "
+            "with 'wsa verify' or a training machine.",
+        ),
+    ] = False,
+    proof_file: ProofOption = DEFAULT_PROOF,
 ) -> None:
-    """Run a passive audit of a site you own or have permission to test."""
+    """Audit a site you own or have permission to test. The normal audit is passive."""
     try:
         target = Target.parse(url)
         config = load_yaml(config_file, Config) if config_file else Config()
@@ -113,11 +122,25 @@ def scan(
 
     try:
         authorisation = load_yaml(auth, Authorisation) if auth else None
-        result = run_scan(target, config, authorisation=authorisation, ca_file=ca_file)
+        proof = _load_proof(proof_file) if active else None
+        if active:
+            typer.echo(
+                "An active scan sends test attacks and can change data. "
+                f"It can take more than {config.active_scan_minutes} minutes.",
+                err=True,
+            )
+        result = run_scan(
+            target,
+            config,
+            authorisation=authorisation,
+            ca_file=ca_file,
+            active=active,
+            proof=proof,
+        )
     except ConfigError as error:
         _refuse(str(error))
     except NotAuthorised as error:
-        _refuse(f"No request was sent. {error}")
+        _refuse(f"The scan did not start. {error}")
     except ssl.SSLError:
         _refuse("The --ca-file is not a valid PEM certificate.")
     if html is not None:
