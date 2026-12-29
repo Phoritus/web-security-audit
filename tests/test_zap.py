@@ -93,6 +93,12 @@ def test_the_plan_sends_everything_through_the_gateway() -> None:
     assert jobs["report"]["parameters"]["template"] == "traditional-json"
 
 
+def test_the_plan_also_crawls_with_a_browser_before_the_attack() -> None:
+    jobs = [job["type"] for job in json.loads(json.dumps(plan_for()))["jobs"]]
+
+    assert jobs.index("spider") < jobs.index("spiderAjax") < jobs.index("activeScan")
+
+
 def test_the_plan_leaves_out_excluded_paths() -> None:
     plan = json.loads(json.dumps(plan_for(exclude_paths=("/logout",))))
     patterns = plan["env"]["contexts"][0]["excludePaths"]

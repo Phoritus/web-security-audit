@@ -1,6 +1,6 @@
 # Status
 
-**Milestone:** M6, active scan.
+**Milestone:** M8, release.
 
 ## Done
 
@@ -9,11 +9,17 @@
 - **M3:** HTML report and `wsa compare`
 - **M4:** authorisation files, `wsa init`, `wsa evaluate` and Level 1 (`docs/real-world-results.md`). The case study of the owner's live site is still open.
 - **M5:** `wsa checklist`, 13 questions, and answers in the report through `wsa report --checklist`
+- **M6:** `wsa verify`, `wsa scan --active` with ZAP behind a gateway, and Level 1 with active scans
 
 ## Next step
 
-M6: ownership verification and ZAP.
-Docker hangs on this computer, so everything that needs Docker is tested in GitHub Actions.
+M8: README, `docs/checks.md`, `docs/how-it-works.md`, the sample report and a release tag.
+M7 needs the owner.
+
+## Good to know
+
+- Docker hangs on this computer. Everything that needs Docker runs in GitHub Actions.
+- The active scan has run on Linux only. Docker Desktop uses another network path that no real run has tested.
 
 ## Waiting for the owner
 

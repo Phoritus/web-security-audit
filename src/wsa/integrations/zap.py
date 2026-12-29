@@ -185,6 +185,16 @@ def build_plan(
                     "threadCount": threads,
                 },
             },
+            # Pages that JavaScript builds call addresses that only a browser discovers.
+            {
+                "type": "spiderAjax",
+                "parameters": {
+                    "url": str(target.url),
+                    "maxDuration": CRAWL_MINUTES,
+                    "browserId": "firefox-headless",
+                    "numberOfBrowsers": 1,
+                },
+            },
             {"type": "passiveScan-wait", "parameters": {"maxDuration": 1}},
             {
                 "type": "activeScan",
