@@ -43,6 +43,7 @@ def test_passes_a_request_to_the_target_without_changing_the_attack(
     assert site.request_headers[0]["user-agent"].startswith("web-security-audit/")
     assert site.request_headers[0]["x-researcher"] == "me"
     assert (gateway.passed, gateway.blocked) == (1, 0)
+    assert gateway.blocked_hosts == set()
 
 
 def test_blocks_every_other_host_and_excluded_paths(start_site: StartSite) -> None:
@@ -61,6 +62,7 @@ def test_blocks_every_other_host_and_excluded_paths(start_site: StartSite) -> No
 
     assert site.requests == other.requests == []
     assert (gateway.passed, gateway.blocked) == (0, 6)
+    assert gateway.blocked_hosts == {"127.0.0.1", "localhost", "example.com"}
 
 
 def test_opens_an_https_tunnel_to_the_target_only(start_site: StartSite) -> None:
@@ -129,3 +131,26 @@ def test_forwards_the_body_of_a_form(start_site: StartSite) -> None:
 
     assert status == 200
     assert site.bodies == [b"user=a&pass=b"]
+
+
+@pytest.mark.parametrize(
+    "headers", [{"Content-Length": "many"}, {"Transfer-Encoding": "chunked"}, {"X": "a\x00b"}]
+)
+def test_an_unusual_request_does_not_break_the_gateway(
+    start_site: StartSite, headers: dict[str, str]
+) -> None:
+    site = start_site(https=False)
+    url = f"http://127.0.0.1:{site.port}/"
+
+    with client_for(site) as client, Gateway(client) as gateway:
+        assert ask(gateway, url, headers=headers)[0] in {200, 501}
+        assert ask(gateway, url)[0] == 200
+
+
+def test_never_sends_an_https_address_unencrypted(start_site: StartSite) -> None:
+    site = start_site(https=False)
+
+    with client_for(site) as client, Gateway(client) as gateway:
+        assert ask(gateway, f"https://127.0.0.1:{site.port}/")[0] == 403
+
+    assert site.requests == []

@@ -32,6 +32,7 @@ SEVERITIES = (Severity.INFO, Severity.LOW, Severity.MEDIUM, Severity.HIGH)
 CONFIDENCES = {2: Confidence.MEDIUM, 3: Confidence.HIGH, 4: Confidence.HIGH}
 FALSE_POSITIVE = 0
 SHOWN_CASES = 3
+SHOWN_HOSTS = 10
 
 ALREADY_CHECKED = {
     "10003": "LIB-01",
@@ -124,10 +125,11 @@ def run_active_scan(
     except ActiveScanFailed as error:
         return [ZAP.finding(Status.NOT_TESTED, url=site, evidence=str(error))]
 
-    evidence = (
-        f"ZAP sent {gateway.passed} requests through the gateway, "
-        f"which blocked {gateway.blocked} to other addresses."
-    )
+    evidence = f"The gateway passed about {gateway.passed} requests to the site."
+    if gateway.blocked:
+        hosts = sorted(gateway.blocked_hosts)
+        names = ", ".join(hosts[:SHOWN_HOSTS]) + (", ..." if len(hosts) > SHOWN_HOSTS else "")
+        evidence += f" It blocked {gateway.blocked} that were out of scope: {names or 'no host'}."
     if notes:
         evidence += f"\nZAP also noted, for information: {', '.join(notes)}."
     status = Status.PASS

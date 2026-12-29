@@ -26,13 +26,12 @@ class Gateway:
         self.client = client
         self.passed = 0
         self.blocked = 0
+        self.blocked_hosts: set[str] = set()
         self._count = threading.Lock()
-        gateway = self
 
         class Handler(_Handler):
-            pass
+            gateway = self
 
-        Handler.gateway = gateway
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = True
         self.port: int = self._server.server_address[1]
@@ -50,12 +49,15 @@ class Gateway:
         self._server.shutdown()
         self._server.server_close()
 
-    def note(self, *, passed: bool) -> None:
+    def note_passed(self) -> None:
         with self._count:
-            if passed:
-                self.passed += 1
-            else:
-                self.blocked += 1
+            self.passed += 1
+
+    def note_blocked(self, host: str) -> None:
+        with self._count:
+            self.blocked += 1
+            if host:
+                self.blocked_hosts.add(host)
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -75,13 +77,17 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _forward(self) -> None:
         """Pass on one plain HTTP request."""
-        length = int(self.headers.get("Content-Length") or 0)
-        body = self.rfile.read(length)
-        site = self._open(self.path)
-        if site is None:
+        length = self.headers.get("Content-Length") or "0"
+        if "Transfer-Encoding" in self.headers or not length.isdecimal():
+            self.send_error(501)
             return
+        body = self.rfile.read(int(length))
         # Keep the path exactly as the scanner wrote it, because it can hold a test input.
-        path = re.sub(r"^http://[^/?#]*", "", self.path, flags=re.IGNORECASE)
+        address = re.fullmatch(r"http://[^/?#]*(.*)", self.path, flags=re.IGNORECASE)
+        site = self._open(self.path if address else "")
+        if site is None or address is None:
+            return
+        path = address[1]
         lines = [f"{self.command} {path if path.startswith('/') else '/' + path} HTTP/1.1"]
         lines += [f"{name}: {value}" for name, value in self._headers()]
         with site:
@@ -111,10 +117,14 @@ class _Handler(BaseHTTPRequestHandler):
         client = self.gateway.client
         try:
             url = httpx.URL(address)
-            if not client.allows(url):
-                raise httpx.InvalidURL("out of scope")
-        except (httpx.InvalidURL, FetchError):
-            self.gateway.note(passed=False)
+        except httpx.InvalidURL:
+            url = httpx.URL("")
+        try:
+            allowed = client.allows(url)
+        except FetchError:
+            allowed = False
+        if not allowed:
+            self.gateway.note_blocked(url.host)
             self.send_error(403)
             return None
         try:
@@ -122,12 +132,12 @@ class _Handler(BaseHTTPRequestHandler):
         except FetchError:
             self.send_error(502)
             return None
-        self.gateway.note(passed=True)
+        self.gateway.note_passed()
         return site
 
     def _next_exchange(self) -> None:
         self.gateway.client.wait_for_turn()
-        self.gateway.note(passed=True)
+        self.gateway.note_passed()
 
     def handle(self) -> None:
         try:

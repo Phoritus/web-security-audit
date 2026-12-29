@@ -1,8 +1,11 @@
 #!/bin/sh
 # Starts the Level 1 targets, scans them and compares each result with its answer key.
+# usage: run.sh [output folder] [target, or all] [--active]
 set -eu
 cd "$(dirname "$0")"
 output=${1:-../results}
+wanted=${2:-all}
+active=${3:-}
 mkdir -p "$output"
 
 docker compose up --detach --quiet-pull
@@ -17,8 +20,12 @@ docker compose exec -T --user www-data drupal php /install-site.php
 echo "juice-shop 3000
 drupal 3001
 gitea 3002" | while read -r name port; do
-    wsa scan "http://localhost:$port" -o "$output/$name.json"
+    [ "$wanted" = all ] || [ "$wanted" = "$name" ] || continue
+    answers=$name/answers.yaml
+    if [ -n "$active" ] && [ -f "$name/answers-active.yaml" ]; then
+        answers=$name/answers-active.yaml
+    fi
+    wsa scan "http://localhost:$port" $active -o "$output/$name.json" </dev/null
     echo "== $name"
-    wsa evaluate "$output/$name.json" --expected "$name/answers.yaml" |
-        tee "$output/$name.txt"
+    wsa evaluate "$output/$name.json" --expected "$answers" | tee "$output/$name.txt"
 done
