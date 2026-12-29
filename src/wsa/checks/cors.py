@@ -7,6 +7,7 @@ from wsa.models import CheckInfo, Finding, Severity, SiteSnapshot, Status, Unava
 CORS = CheckInfo(
     id="COR-01",
     title="Other websites cannot read private responses (CORS)",
+    problem="Unknown websites may be able to read responses (CORS)",
     why_it_matters=(
         "CORS lets a site share responses with other websites. If it trusts every website and "
         "allows cookies, a malicious page can read a logged-in visitor's private data."

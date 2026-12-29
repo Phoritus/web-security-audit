@@ -15,6 +15,7 @@ from wsa.page_content import embeds
 LIBRARIES = CheckInfo(
     id="LIB-01",
     title="JavaScript libraries have no known vulnerabilities",
+    problem="JavaScript libraries with known vulnerabilities",
     why_it_matters=(
         "Attackers look for old libraries because the problems and the attacks are public. "
         "A known problem matters only if your site uses the affected feature."
@@ -37,7 +38,6 @@ class Vulnerability(BaseModel):
     excludes: list[str]
     severity: Severity
     ids: list[str]
-    summary: str
 
     def affects(self, version: str) -> bool:
         return (

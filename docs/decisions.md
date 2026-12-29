@@ -36,3 +36,5 @@
 | 2026-12-29 | LIB-01 uses a bundled copy of the RetireJS database (Apache 2.0). | The brief names no source, and downloading it during a scan would contact another host. | Claude | Claude |
 | 2026-12-29 | INF-02 names the kind of detail it found and never copies the text. | Error pages can hold passwords and personal data. | Claude | Claude |
 | 2026-12-29 | A scan visits 10 pages by default, one address per path. | It takes under a minute and stays gentle. `max_pages` can raise it. | Claude | Claude |
+| 2026-12-29 | `wsa compare` has a fourth group, "Not checked again", for a problem that the second scan could not test. | Unknown is not a pass, so it must not count as fixed. | Claude | Claude |
+| 2026-12-29 | Each check has two titles, one for a safe site and one for a problem. | "Session cookies are protected" under "Problems found" would mislead the reader. | Claude | Claude |

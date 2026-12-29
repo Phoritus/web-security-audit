@@ -10,6 +10,7 @@ from wsa.page_content import embeds
 MIXED_CONTENT = CheckInfo(
     id="CNT-01",
     title="Secure pages do not load content over HTTP",
+    problem="Secure pages load content over HTTP",
     why_it_matters=(
         "A file loaded over HTTP can be changed on the way. A changed script controls the whole "
         "page, and a form that submits over HTTP reveals what the visitor typed."
@@ -24,6 +25,7 @@ MIXED_CONTENT = CheckInfo(
 EXTERNAL_SCRIPTS = CheckInfo(
     id="CNT-02",
     title="External scripts are known and protected",
+    problem="External scripts run without an integrity check",
     why_it_matters=(
         "A script from another site has full control of your page. If that site is hacked, "
         "so are your visitors. An integrity value makes the browser refuse a changed file."

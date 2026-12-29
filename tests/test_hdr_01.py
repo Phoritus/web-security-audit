@@ -101,3 +101,8 @@ def test_with_a_real_https_response(
         url=url, status_code=response.status_code, headers=tuple(response.headers.multi_items())
     )
     assert check_hsts(SiteSnapshot(target=url, home=page)).status is expected
+
+
+def test_the_title_says_what_is_wrong_only_when_something_is() -> None:
+    assert "are not told" in check_hsts(snapshot()).title
+    assert "are told" in check_hsts(snapshot(ONE_YEAR)).title
