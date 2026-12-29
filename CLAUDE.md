@@ -7,7 +7,7 @@ The full brief is `project-2-website-security-audit.md`. Later owner decisions i
 
 The owner asked Claude to finish the project alone and will study it afterwards.
 Keep code easy to read line by line. Record who wrote what in `docs/decisions.md`.
-Leave "What I built and what I learned" in the README for the owner to write.
+Never write what the owner learned or reviewed. Only the owner can say that.
 
 ## Hard limits
 

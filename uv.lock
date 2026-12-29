@@ -1560,7 +1560,7 @@ wheels = [
 
 [[package]]
 name = "web-security-audit"
-version = "1.0.0rc1"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },

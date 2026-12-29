@@ -1,0 +1,18 @@
+Found: 3
+  COR-01  Every website may read the responses
+  HDR-02  No Content Security Policy
+  ZAP-40018  SQL injection in the product search
+Missed: 4
+  ZAP-90022  Errors under /api and /rest show a stack trace
+  ZAP-40018  SQL injection in the login form
+  ZAP-40026  Cross-site scripting in the search field
+  ZAP-10033  Confidential files can be downloaded from /ftp
+Not in the answer list: 5
+  ZAP-10020-1  Missing Anti-clickjacking Header
+  ZAP-3-1  Session ID in URL Rewrite
+  ZAP-2  Private IP Disclosure
+  ZAP-10096  Timestamp Disclosure - Unix
+  ZAP-10021  X-Content-Type-Options Header Missing
+Out of reach: 2
+  One user can open another user's basket
+  The login has a guessable admin password

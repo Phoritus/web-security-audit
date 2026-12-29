@@ -1,6 +1,6 @@
 [project]
 name = "web-security-audit"
-version = "1.0.0rc1"
+version = "1.0.0"
 description = "Audit your own website and get a clear security report."
 readme = "README.md"
 requires-python = ">=3.12"

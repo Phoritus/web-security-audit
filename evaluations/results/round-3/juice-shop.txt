@@ -1,0 +1,12 @@
+Found: 2
+  COR-01  Every website may read the responses
+  HDR-02  No Content Security Policy
+Missed: 1
+  INF-02  Errors under /api and /rest show a stack trace
+Not in the answer list: 0
+Out of reach: 5
+  SQL injection in the login form
+  Cross-site scripting in the search field
+  One user can open another user's basket
+  Confidential files can be downloaded from /ftp
+  The login has a guessable admin password

@@ -10,7 +10,7 @@ The numbers come from real scans. The raw results are in [`evaluations/results/`
 | 3. Training platform | A retired Hack The Box web machine | Waiting for the owner |
 | 4. Bug bounty | One public program | Waiting for the owner |
 
-Levels 2 to 4 need a person who chooses the target, reads its rules and gives permission.
+**No real website has been tested yet.** Levels 2 to 4 need a person who chooses the target, reads its rules and gives permission.
 Use [the case study template](case-studies/template.md) for each one.
 
 ## Level 1: passive scans
@@ -48,6 +48,12 @@ Each answer key is next to its target, for example [`evaluations/gitea/answers.y
 | Juice Shop | 2, then 2 | 1, then 1 | 5 |
 | Drupal | 4, then 4 | 0, then 0 | 4 |
 | Gitea | 2, then 5 | 3, then 0 | 4 |
+
+### Correction: Drupal was not fully installed
+
+In rounds 1 and 2, and in active rounds 1 to 3, Drupal's installer failed at its last step. The front page worked, so the
+script did not notice. The script now stops when the installation fails. A third passive round with a complete Drupal gave the
+same numbers as round 2 for all three targets.
 
 ### What changed after round 1
 
@@ -88,14 +94,15 @@ before the first active scan, and it moves the problems that ZAP has rules for f
 | 1 | ZAP's simple crawler only | 2 | 5 |
 | 2 | A browser crawl was added, but it never ran | 2 | 5 |
 | 3 | The browser crawl works | 3 | 4 |
+| 4 | Drupal is fully installed, and ZAP may run for 60 minutes instead of 10 | 3 | 4 |
 
-Results of round 3:
+Results of round 4:
 
 | Target | Found | Missed | Not in the answer list | Out of reach | Did ZAP finish? |
 |---|---|---|---|---|---|
 | Juice Shop | 3 | 4 | 5 | 2 | Yes |
-| Drupal | 4 | 0 | 7 | 4 | No, stopped after 10 minutes |
-| Gitea | 5 | 0 | 1 | 4 | No, stopped after 10 minutes |
+| Drupal | 4 | 0 | 7 | 4 | No, stopped after 60 minutes |
+| Gitea | 5 | 0 | 3 | 4 | Yes |
 
 ### What the rounds taught us
 
@@ -115,11 +122,36 @@ Results of round 3:
 
 ### Alerts that are not in the answer list
 
-Round 3 has 13 of them. Each one is a false alarm or a gap in the list, and a person must repeat it by hand to know.
-**The owner has not done that yet, so this page gives no number of false alarms for active scans.**
+Round 4 has 15 of them. Claude repeated the requests on local copies of the applications, and read the source code or
+the vendor's security notices where the reply was not enough. The owner has not repeated them.
 
-One alert was checked against the source code. In round 2, ZAP reported an SQL injection in the parameter `tab` on Gitea.
-The code behind that page (`routers/home.go`) never reads `tab`, so this was a false alarm. It did not come back in round 3.
+| Verdict | Number |
+|---|---|
+| Real problem that the answer list lacked | 4 |
+| True, but with little risk here | 6 |
+| False alarm | 5 |
+
+| Target | Alert | Verdict | Why |
+|---|---|---|---|
+| Drupal | PHP version with known vulnerabilities | Real | PHP 7.0.28 lacks the security fixes in 7.0.29 to 7.0.33, and PHP 7.0 support ended in January 2019 |
+| Drupal | Apache version with known vulnerabilities | Real | Debian added fixes to this version, but the installed package (`deb8u11`) is older than [DSA-4164](https://security-tracker.debian.org/tracker/DSA-4164-1) (`deb8u12`) |
+| Drupal | No anti-CSRF token | Real | The login form accepted a login with another site's `Origin` and no token. An attacker could log a visitor in to the attacker's account |
+| Drupal | Cookie without SameSite | Real | The session cookie has no `SameSite` value. Low risk, because some browsers use `Lax` by default |
+| Drupal | No clickjacking header | Little risk | Only `install.php` and `xmlrpc.php` lack it. The front page has it |
+| Drupal | No `X-Content-Type-Options` | Little risk | Only static files lack it, and the ones checked have a correct content type |
+| Drupal | Debug error messages | False alarm | The words "internal server errors" are in the text of `CHANGELOG.txt` |
+| Gitea | SQL injection in the search for organisations | False alarm | Gitea's SQL log shows `LIKE ?` with the search text as a separate value |
+| Gitea | Directory browsing | False alarm | The address returns a JavaScript file that contains the word "Directory". The folder itself returns 404 |
+| Gitea | No integrity check | Little risk | It is a Google Fonts style sheet, not a script |
+| Juice Shop | No clickjacking header | Little risk | Only the `/socket.io/` messages lack it. The main page has it |
+| Juice Shop | No `X-Content-Type-Options` | Little risk | The same `/socket.io/` messages |
+| Juice Shop | Private IP address | Little risk | `192.168.99.100` is an example address in the public settings, not the address of the server |
+| Juice Shop | Session ID in the address | False alarm | `sid` is a Socket.IO connection number that every visitor gets before any login |
+| Juice Shop | Timestamps | False alarm | The numbers checked are page numbers in links to Steam |
+
+ZAP showed no more than three addresses for each alert, so other cases of the same alert were not checked.
+In round 2, ZAP also reported an SQL injection in the parameter `tab` on Gitea. The code behind that page
+(`routers/home.go`) never reads `tab`, so that was a false alarm too.
 
 ## Repeat it
 
