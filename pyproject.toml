@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4>=4.13",
+    "dnspython>=2.7",
     "httpx>=0.28",
     "jinja2>=3.1.6",
     "pydantic>=2.10",

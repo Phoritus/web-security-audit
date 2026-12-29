@@ -10,6 +10,7 @@ dist/
 /authorisations/
 *.result.json
 authorisation*.yaml
+wsa-proof*.json
 .audit/
 
 # Private keys that the demo creates.
