@@ -12,10 +12,13 @@ import yaml
 from pydantic import ValidationError
 
 from wsa.authorisation import Authorisation, NotAuthorised
+from wsa.checklist import Answer, ChecklistResult, relevant_questions, to_finding
+from wsa.client import url_for_report
 from wsa.compare import compare as compare_results
-from wsa.config import Config, ConfigError, load_yaml
+from wsa.config import Config, ConfigError, Features, load_yaml
 from wsa.evaluate import Answers
 from wsa.evaluate import evaluate as evaluate_result
+from wsa.models import Status
 from wsa.reporters.html import render_html
 from wsa.reporters.text import comparison_as_text, evaluation_as_text
 from wsa.scan import ScanResult
@@ -152,13 +155,83 @@ def init(
 
 
 @app.command()
+def checklist(
+    url: Annotated[str, typer.Argument(help="The site that the answers are about.")],
+    config_file: Annotated[
+        Path | None, typer.Option("--config", help="Read the site's features from this YAML file.")
+    ] = None,
+    output: Annotated[
+        Path, typer.Option("--output", "-o", help="Where to save the answers.")
+    ] = Path("checklist.json"),
+) -> None:
+    """Answer guided questions about your site. This sends no requests."""
+    try:
+        target = url_for_report(Target.parse(url).url)
+        config = load_yaml(config_file, Config) if config_file else Config()
+    except (InvalidTarget, ConfigError) as error:
+        _refuse(str(error))
+
+    questions = relevant_questions(Features())
+    answers: dict[str, Answer] = {}
+    try:
+        questions = relevant_questions(config.features or _ask_features())
+        for number, question in enumerate(questions, start=1):
+            typer.echo(f"\n{number} of {len(questions)}. {question.area}: {question.question}")
+            typer.echo(f"Why it matters: {question.why_it_matters}")
+            typer.echo(f"How to test: {question.how_to_test}")
+            typer.echo(f"A good answer: {question.good_answer}")
+            answers[question.id] = _ask_answer()
+    except typer.Abort:
+        typer.echo("\nStopped. The remaining questions count as NOT TESTED.", err=True)
+
+    findings = [
+        to_finding(question, answers.get(question.id, Answer(status=Status.NOT_TESTED)), target)
+        for question in questions
+    ]
+    result = ChecklistResult(target=target, findings=tuple(findings))
+    _write(result.model_dump_json(indent=2), output)
+    typer.echo(f"Add the answers to a report: wsa report results.json --checklist {output}")
+
+
+def _ask_features() -> Features:
+    typer.echo("Which of these does the site have?")
+    labels = {
+        "login": "User accounts or a login",
+        "admin": "Admin pages",
+        "file_upload": "File uploads from visitors",
+        "payments": "Payments",
+        "ai_chat": "An AI chat",
+    }
+    return Features(**{name: typer.confirm(label) for name, label in labels.items()})
+
+
+def _ask_answer() -> Answer:
+    choices = {
+        "p": Status.PASS,
+        "f": Status.FAIL,
+        "n": Status.NOT_TESTED,
+        "a": Status.NOT_APPLICABLE,
+    }
+    choice = ""
+    while choice not in choices:
+        choice = typer.prompt("[p]ass, [f]ail, [n]ot tested or not [a]pplicable").strip().lower()
+    note = typer.prompt("How do you know? (optional)", default="", show_default=False)
+    return Answer(status=choices[choice], note=note)
+
+
+@app.command()
 def report(
     results: Annotated[Path, typer.Argument(help="A JSON result from 'wsa scan'.")],
     format: Annotated[ReportFormat, typer.Option(help="The kind of report.")] = ReportFormat.HTML,
+    checklist_file: Annotated[
+        Path | None, typer.Option("--checklist", help="Add the answers from 'wsa checklist'.")
+    ] = None,
     output: OutputOption = None,
 ) -> None:
     """Turn a scan result into a report for people."""
     scan_result = _load_result(results)
+    if checklist_file is not None:
+        scan_result = _add_answers(scan_result, checklist_file)
     if format is ReportFormat.HTML:
         _write(render_html(scan_result), output)
     else:
@@ -204,6 +277,16 @@ def _load_result(path: Path) -> ScanResult:
         return ScanResult.model_validate_json(path.read_bytes())
     except (OSError, ValidationError):
         _refuse(f"{path} is not a result from 'wsa scan'.")
+
+
+def _add_answers(result: ScanResult, path: Path) -> ScanResult:
+    try:
+        answers = ChecklistResult.model_validate_json(path.read_bytes())
+    except (OSError, ValidationError):
+        _refuse(f"{path} does not contain answers from 'wsa checklist'.")
+    if answers.target != result.target:
+        _refuse(f"The answers are about another site: {answers.target}")
+    return result.model_copy(update={"findings": (*result.findings, *answers.findings)})
 
 
 def _write(text: str, output: Path | None) -> None:
