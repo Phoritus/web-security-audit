@@ -18,6 +18,7 @@ class LocalSite:
     responses: dict[str, tuple[int, list[tuple[str, str]], bytes]] = field(default_factory=dict)
     requests: list[str] = field(default_factory=list)
     request_headers: list[dict[str, str]] = field(default_factory=list)
+    bodies: list[bytes] = field(default_factory=list)
 
     def respond(
         self,
@@ -66,6 +67,12 @@ def start_site(test_ca: trustme.CA, tmp_path: Path) -> Iterator[StartSite]:
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+
+            def do_POST(self) -> None:
+                site.bodies.append(self.rfile.read(int(self.headers["Content-Length"])))
+                self.send_response_only(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
 
             def log_message(self, format: str, *args: object) -> None:
                 pass

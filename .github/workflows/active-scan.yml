@@ -1,0 +1,59 @@
+name: Active scan of the demo
+
+# Starts both demo sites in this job and attacks them with ZAP. No other site is involved.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "demo/**"
+      - "src/wsa/integrations/**"
+      - ".github/workflows/active-scan.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { site: vulnerable, port: 8443, xss: true }
+          - { site: fixed, port: 8444, xss: false }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --no-dev
+      - run: docker compose --file demo/compose.yaml up --detach --quiet-pull
+      - name: Scan
+        run: |
+          curl --silent --output /dev/null --insecure --retry 30 --retry-delay 1 \
+            --retry-all-errors "https://localhost:$PORT/"
+          echo "requests_per_second: 10" > "$RUNNER_TEMP/settings.yaml"
+          mkdir "$RUNNER_TEMP/results"
+          uv run --no-sync wsa scan "https://localhost:$PORT" --active \
+            --ca-file demo/certificates/ca.pem --config "$RUNNER_TEMP/settings.yaml" \
+            --output "$RUNNER_TEMP/results/$SITE.json" --html "$RUNNER_TEMP/results/$SITE.html"
+          jq -r '.findings[] | [.id, .status, .severity, .title] | @tsv' \
+            "$RUNNER_TEMP/results/$SITE.json"
+        env:
+          PORT: ${{ matrix.port }}
+          SITE: ${{ matrix.site }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.site }}
+          path: ${{ runner.temp }}/results
+      - name: The scan ran to the end and found cross-site scripting only where it exists
+        run: |
+          jq --exit-status --argjson xss "$XSS" \
+            '[.findings[] | select(.id == "ZAP") | .status] == ["PASS"]
+             and (any(.findings[]; .id == "ZAP-40012") == $xss)' \
+            "$RUNNER_TEMP/results/$SITE.json"
+        env:
+          SITE: ${{ matrix.site }}
+          XSS: ${{ matrix.xss }}

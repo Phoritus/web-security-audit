@@ -2,6 +2,7 @@
 
 import socket
 import ssl
+import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from importlib.metadata import version
@@ -17,7 +18,6 @@ from wsa.models import Page
 from wsa.scope import IPAddress, ScopeVerdict, Target, check_scope, effective_port
 
 USER_AGENT = f"web-security-audit/{version('web-security-audit')}"
-STANDARD_HEADERS = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
 REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
 
 
@@ -87,12 +87,15 @@ class ScopedClient:
         resolve: Callable[[str], Sequence[IPAddress]] = resolve_host,
     ) -> None:
         self._target = target
-        self._limits = limits or Limits()
+        self.limits = limits or Limits()
+        self.ca_file = ca_file
         self._resolve = resolve
         self._addresses: Sequence[IPAddress] | None = None
         self._next_request_at = 0.0
+        self._turn = threading.Lock()
         self._errors_in_a_row = 0
         self.stopped: str | None = None
+        self.headers = {"User-Agent": USER_AGENT, **(extra_headers or {})}
         self.certificates = ssl.create_default_context()
         if ca_file is not None:
             self.certificates.load_verify_locations(cafile=ca_file)
@@ -100,12 +103,8 @@ class ScopedClient:
         self._http = httpx.Client(
             verify=self.certificates,
             trust_env=False,
-            timeout=self._limits.timeout_seconds,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept-Encoding": "identity",
-                **(extra_headers or {}),
-            },
+            timeout=self.limits.timeout_seconds,
+            headers={"Accept-Encoding": "identity", **self.headers},
         )
 
     def __enter__(self) -> Self:
@@ -123,7 +122,7 @@ class ScopedClient:
         """Tell whether a request to this URL would be sent."""
         return check_scope(
             self._target, url, self._target_addresses()
-        ) is ScopeVerdict.IN_SCOPE and not self._limits.excludes(url)
+        ) is ScopeVerdict.IN_SCOPE and not self.limits.excludes(url)
 
     def get(
         self, url: httpx.URL, *, follow: bool = True, headers: Mapping[str, str] | None = None
@@ -143,19 +142,19 @@ class ScopedClient:
                 blocked = url_for_report(next_url)
                 return Reply(page=page, hops=tuple(hops), blocked_redirect=blocked)
             hops.append(page)
-            if len(hops) > self._limits.max_redirects:
-                raise FetchError(f"More than {self._limits.max_redirects} redirects")
+            if len(hops) > self.limits.max_redirects:
+                raise FetchError(f"More than {self.limits.max_redirects} redirects")
             url = next_url
 
     def connect(self, url: httpx.URL) -> socket.socket:
         """Open a plain connection for a TLS probe, under the same rules as a request."""
         self._require_scope(url)
-        self._wait_for_turn()
+        self.wait_for_turn()
         failure: OSError | None = None
         for address in self._target_addresses():
             try:
                 connection = socket.create_connection(
-                    (str(address), effective_port(url)), timeout=self._limits.timeout_seconds
+                    (str(address), effective_port(url)), timeout=self.limits.timeout_seconds
                 )
             except OSError as error:
                 failure = error
@@ -168,7 +167,7 @@ class ScopedClient:
         verdict = check_scope(self._target, url, self._target_addresses())
         if verdict is not ScopeVerdict.IN_SCOPE:
             raise FetchError(f"{url_for_report(url)} is out of scope: {verdict}")
-        if self._limits.excludes(url):
+        if self.limits.excludes(url):
             raise FetchError(f"{url_for_report(url)} is excluded by the settings")
 
     def _target_addresses(self) -> Sequence[IPAddress]:
@@ -185,7 +184,7 @@ class ScopedClient:
         self._addresses = [working, *others]
 
     def _request(self, url: httpx.URL, headers: Mapping[str, str]) -> tuple[Page, str | None]:
-        self._wait_for_turn()
+        self.wait_for_turn()
         failure: httpx.HTTPError | None = None
         for address in self._target_addresses():
             try:
@@ -234,18 +233,20 @@ class ScopedClient:
 
     def _read_limited(self, response: httpx.Response) -> bytes:
         body = bytearray()
-        deadline = time.monotonic() + self._limits.timeout_seconds
+        deadline = time.monotonic() + self.limits.timeout_seconds
         for chunk in response.iter_bytes():
             body += chunk
-            if len(body) >= self._limits.max_response_bytes or time.monotonic() > deadline:
+            if len(body) >= self.limits.max_response_bytes or time.monotonic() > deadline:
                 break
-        return bytes(body[: self._limits.max_response_bytes])
+        return bytes(body[: self.limits.max_response_bytes])
 
-    def _wait_for_turn(self) -> None:
-        if self.stopped:
-            raise ScanStopped(f"The scan stopped early. {self.stopped}")
-        time.sleep(max(0.0, self._next_request_at - time.monotonic()))
-        self._next_request_at = time.monotonic() + 1 / self._limits.requests_per_second
+    def wait_for_turn(self) -> None:
+        """Keep the speed limit. The active scan calls this from several threads."""
+        with self._turn:
+            if self.stopped:
+                raise ScanStopped(f"The scan stopped early. {self.stopped}")
+            time.sleep(max(0.0, self._next_request_at - time.monotonic()))
+            self._next_request_at = time.monotonic() + 1 / self.limits.requests_per_second
 
 
 def _decode(body: bytes, encoding: str | None) -> str:

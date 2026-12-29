@@ -21,7 +21,7 @@ class KnownProblem(BaseModel):
     @field_validator("check")
     @classmethod
     def _exists(cls, check: str | None) -> str | None:
-        if check is not None and check not in known_check_ids():
+        if check and not check.startswith("ZAP-") and check not in known_check_ids():
             raise ValueError(f"there is no check called {check}")
         return check
 

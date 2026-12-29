@@ -1,0 +1,41 @@
+{
+  "@programName": "ZAP",
+  "@version": "2.17.1",
+  "site": [
+    {
+      "@name": "http://localhost:3000",
+      "alerts": [
+        {
+          "pluginid": "40012", "alertRef": "40012",
+          "name": "Cross Site Scripting (Reflected)", "riskcode": "3", "confidence": "2",
+          "desc": "<p>An attacker&#39;s script runs.</p><p>It runs in the browser.</p>",
+          "solution": "<p>Escape output.</p>",
+          "reference": "<p>https://owasp.org/xss</p><p>http://plain.example/</p>",
+          "count": "4",
+          "instances": [
+            {"uri": "http://localhost:3000/search?q=%3Cscript%3E&token=secret", "method": "GET",
+             "param": "q", "attack": "<script>alert(1);</script>", "evidence": "password=hunter2"},
+            {"uri": "http://localhost:3000/search?q=2", "method": "GET", "param": "q", "attack": "<script>alert(1);</script>", "evidence": ""},
+            {"uri": "http://localhost:3000/a", "method": "POST", "param": "name", "attack": "", "evidence": ""},
+            {"uri": "http://localhost:3000/b", "method": "GET", "param": "", "attack": "", "evidence": ""}
+          ]
+        },
+        {
+          "pluginid": "10038", "alertRef": "10038-1", "name": "Content Security Policy (CSP) Header Not Set",
+          "riskcode": "2", "confidence": "3", "desc": "<p>No CSP.</p>", "solution": "", "reference": "", "count": "1",
+          "instances": [{"uri": "http://localhost:3000/", "method": "GET", "param": "", "attack": "", "evidence": ""}]
+        },
+        {
+          "pluginid": "10109", "alertRef": "10109", "name": "Modern Web Application",
+          "riskcode": "0", "confidence": "2", "desc": "<p>Modern.</p>", "solution": "", "reference": "", "count": "1",
+          "instances": [{"uri": "http://localhost:3000/", "method": "GET", "param": "", "attack": "", "evidence": ""}]
+        },
+        {
+          "pluginid": "40018", "alertRef": "40018", "name": "SQL Injection",
+          "riskcode": "3", "confidence": "0", "desc": "", "solution": "", "reference": "", "count": "1",
+          "instances": []
+        }
+      ]
+    }
+  ]
+}

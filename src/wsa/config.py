@@ -29,6 +29,7 @@ class Config(BaseModel):
     max_pages: int = Field(default=10, ge=1, le=200)
     requests_per_second: float = Field(default=1, gt=0, le=10)
     exclude_paths: tuple[str, ...] = ()
+    active_scan_minutes: int = Field(default=10, ge=1, le=120)
     features: Features | None = None
 
 
