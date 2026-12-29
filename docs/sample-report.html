@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Security report for https://localhost:8443</title>
+<style>
+:root {
+  --ink: #17242b; --quiet: #51626b; --paper: #ffffff; --tint: #e9f0f1; --line: #c3d0d3;
+  --serious: #a3182b; --medium: #8a4b00; --low: #1d5a80; --good: #17633f;
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; padding: 2.5rem 1.25rem 4rem; max-width: 58rem; color: var(--ink);
+  background: var(--paper); font: 1.0625rem/1.55 Seravek, "Gill Sans Nova", Ubuntu, Calibri,
+  "DejaVu Sans", source-sans-pro, sans-serif; }
+h1 { margin: 0; font-size: 2.1rem; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+h2 { margin: 3rem 0 .75rem; font-size: 1.5rem; font-weight: 600; }
+h3 { margin: 0; font-size: 1.15rem; line-height: 1.35; font-weight: 600; }
+p { margin: .4rem 0; max-width: 42rem; }
+a { color: var(--low); overflow-wrap: anywhere; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--low); outline-offset: 2px; }
+.verdict { margin: .75rem 0 0; font-size: 1.3rem; line-height: 1.45; }
+.notice { padding: .75rem 1rem; border-left: 5px solid var(--medium); background: var(--tint); }
+.where { color: var(--quiet); font-size: .95rem; overflow-wrap: anywhere; }
+#fix-first { margin-top: 2rem; padding: 1.5rem 1.75rem; background: var(--tint); }
+#fix-first h2 { margin-top: 0; }
+#fix-first ol { margin: 0; padding-left: 1.6rem; }
+#fix-first li { margin-top: 1rem; padding-left: .4rem; }
+#fix-first li::marker { font-size: 1.35rem; font-weight: 600; }
+.finding { display: grid; grid-template-columns: 6rem 1fr; gap: 0 1.25rem; padding: 1.5rem 0;
+  border-top: 1px solid var(--line); }
+.severity { margin: 0; font-weight: 600; font-size: 1.15rem; line-height: 1.35; }
+.critical .severity, .high .severity { color: var(--serious); }
+.medium .severity { color: var(--medium); }
+.low .severity { color: var(--low); }
+.info .severity { color: var(--quiet); }
+pre { margin: .75rem 0; padding: .7rem .9rem; background: var(--tint); font: .92rem/1.5 ui-monospace,
+  "Cascadia Mono", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+dl { margin: 0; }
+dt { margin-top: .7rem; font-weight: 600; }
+dd { margin: 0; max-width: 42rem; }
+#changes h3 { margin-top: 1.5rem; }
+.short { margin: .5rem 0 1.5rem; padding-left: 1.2rem; }
+.short li { margin-top: .6rem; white-space: pre-line; overflow-wrap: anywhere; }
+summary { cursor: pointer; font-weight: 600; }
+.reminder { margin-top: 3rem; padding-top: 1rem; border-top: 3px solid var(--ink); }
+@media (max-width: 40rem) { .finding { grid-template-columns: 1fr; } #fix-first { padding: 1.25rem; } }
+@media print { body { padding: 0; max-width: none; } .finding { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Security report for https://localhost:8443</h1>
+  <p class="verdict">
+    11 problems were found.
+1 more needs a person to check.
+1 could not be tested.
+  </p>
+  <p class="where">29 December 2026, 06:19 UTC, passive scan</p>
+</header>
+
+<section id="fix-first">
+  <h2>Fix these first</h2>
+  <ol>
+    <li><h3><a href="#COR-01">Unknown websites may be able to read responses (CORS)</a></h3><p>Compare the Origin header with a fixed list of trusted sites. Never copy it into the answer unchecked, and never trust &#39;null&#39;.</p></li>
+    <li><h3><a href="#TLS-03">Old, unsafe TLS versions are accepted</a></h3><p>Allow only TLS 1.2 and TLS 1.3 in the web server, CDN or load balancer settings.</p></li>
+    <li><h3><a href="#CKE-01">Session cookies are not fully protected</a></h3><p>Set the cookie with &#39;Secure; HttpOnly; SameSite=Lax&#39; in your framework&#39;s settings.</p></li>
+  </ol>
+</section>
+
+
+<section id="problems">
+  <h2>Problems found</h2>
+  <article class="finding high" id="COR-01">
+  <p class="severity">High</p>
+  <div>
+    <h3>Unknown websites may be able to read responses (CORS)</h3>
+    <p class="where">COR-01 at https://localhost:8443, high confidence</p>
+    <pre>Access-Control-Allow-Origin: https://wsa-cors-check.example, with credentials</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>CORS lets a site share responses with other websites. If it trusts every website and allows cookies, a malicious page can read a logged-in visitor&#39;s private data.</dd>
+      <dt>How to fix it</dt><dd>Compare the Origin header with a fixed list of trusted sites. Never copy it into the answer unchecked, and never trust &#39;null&#39;.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again with an API address as the target, as APIs often differ.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/" rel="noreferrer">https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/</a><br>
+<a href="https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/" rel="noreferrer">https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/</a><br>
+<a href="https://wstg.owasp.org/latest/15-Client-side/07-Cross_Origin_Resource_Sharing" rel="noreferrer">https://wstg.owasp.org/latest/15-Client-side/07-Cross_Origin_Resource_Sharing</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+  <article class="finding medium" id="TLS-03">
+  <p class="severity">Medium</p>
+  <div>
+    <h3>Old, unsafe TLS versions are accepted</h3>
+    <p class="where">TLS-03 at https://localhost:8443, high confidence</p>
+    <pre>TLS 1.0: ACCEPTED
+TLS 1.1: ACCEPTED</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>TLS 1.0 and 1.1 use outdated cryptography and were retired in 2021. Accepting them can also break rules such as PCI DSS.</dd>
+      <dt>How to fix it</dt><dd>Allow only TLS 1.2 and TLS 1.3 in the web server, CDN or load balancer settings.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again after the server has reloaded its settings.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/" rel="noreferrer">https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/</a><br>
+<a href="https://wstg.owasp.org/latest/13-Weak_Cryptography/01-Weak_Transport_Layer_Security" rel="noreferrer">https://wstg.owasp.org/latest/13-Weak_Cryptography/01-Weak_Transport_Layer_Security</a><br>
+<a href="https://www.rfc-editor.org/rfc/rfc8996" rel="noreferrer">https://www.rfc-editor.org/rfc/rfc8996</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+  <article class="finding medium" id="CKE-01">
+  <p class="severity">Medium</p>
+  <div>
+    <h3>Session cookies are not fully protected</h3>
+    <p class="where">CKE-01 at https://localhost:8443/login, high confidence</p>
+    <pre>Cookie &#39;session&#39; lacks: HttpOnly, SameSite, Secure</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>A session cookie is the key to a logged-in account. Without these settings it can travel over plain HTTP (Secure), be read by an inserted script (HttpOnly) or be sent along with a request that another site triggers (SameSite).</dd>
+      <dt>How to fix it</dt><dd>Set the cookie with &#39;Secure; HttpOnly; SameSite=Lax&#39; in your framework&#39;s settings.</dd>
+      <dt>How to check the fix</dt><dd>Delete your cookies, run the scan again and compare the names in the evidence.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/" rel="noreferrer">https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/</a><br>
+<a href="https://wstg.owasp.org/latest/10-Session_Management/02-Cookies_Attributes" rel="noreferrer">https://wstg.owasp.org/latest/10-Session_Management/02-Cookies_Attributes</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+  <article class="finding medium" id="LIB-01">
+  <p class="severity">Medium</p>
+  <div>
+    <h3>JavaScript libraries with known vulnerabilities</h3>
+    <p class="where">LIB-01 at https://localhost:8443/static/jquery-1.12.4.min.js, medium confidence</p>
+    <pre>jquery 1.12.4 (https://localhost:8443/static/jquery-1.12.4.min.js): parseHTML() executes scripts in event handlers, jQuery 1.x and 2.x are End-of-Life and no longer receiving security updates, CVE-2015-9251, CVE-2019-11358, CVE-2020-11023, CVE-2020-11022</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>Attackers look for old libraries because the problems and the attacks are public. A known problem matters only if your site uses the affected feature.</dd>
+      <dt>How to fix it</dt><dd>Update each listed library to a supported version, then test your pages.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again and compare the versions.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/" rel="noreferrer">https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/</a><br>
+<a href="https://wstg.owasp.org/latest/05-Information_Gathering/08-Fingerprint_Web_Application_Framework" rel="noreferrer">https://wstg.owasp.org/latest/05-Information_Gathering/08-Fingerprint_Web_Application_Framework</a><br>
+<a href="https://retirejs.github.io/retire.js/" rel="noreferrer">https://retirejs.github.io/retire.js/</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+  <article class="finding low" id="TLS-02">
+  <p class="severity">Low</p>
+  <div>
+    <h3>The certificate is invalid or about to expire</h3>
+    <p class="where">TLS-02 at https://localhost:8443, high confidence</p>
+    <pre>Valid until 2027-01-03 (4 days left).</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>Browsers block a site whose certificate is expired or wrong. Visitors who click past the warning lose the protection of HTTPS.</dd>
+      <dt>How to fix it</dt><dd>Renew the certificate for the exact host name and automate the renewal.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again, or open the certificate details in your browser.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/" rel="noreferrer">https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/</a><br>
+<a href="https://wstg.owasp.org/latest/13-Weak_Cryptography/01-Weak_Transport_Layer_Security" rel="noreferrer">https://wstg.owasp.org/latest/13-Weak_Cryptography/01-Weak_Transport_Layer_Security</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+  <article class="finding low" id="HDR-01">
+  <p class="severity">Low</p>
+  <div>
+    <h3>Browsers are not told to always use HTTPS (HSTS)</h3>
+    <p class="where">HDR-01 at https://localhost:8443, high confidence</p>
+    <pre>The Strict-Transport-Security header is missing.</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>Without HSTS, a visit that starts over HTTP can be intercepted on an untrusted network, such as public Wi-Fi, before the site redirects to HTTPS.</dd>
+      <dt>How to fix it</dt><dd>Send &#39;Strict-Transport-Security: max-age=31536000&#39; on every HTTPS response. Start with a short max-age and raise it once the whole site works over HTTPS, because browsers will refuse plain HTTP until it expires.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again, or look for the header in &#39;curl -sI https://your-site/&#39;.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/" rel="noreferrer">https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/</a><br>
+<a href="https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/06-HTTP_Strict_Transport_Security" rel="noreferrer">https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/06-HTTP_Strict_Transport_Security</a><br>
+<a href="https://www.rfc-editor.org/rfc/rfc6797" rel="noreferrer">https://www.rfc-editor.org/rfc/rfc6797</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+  <article class="finding low" id="HDR-02">
+  <p class="severity">Low</p>
+  <div>
+    <h3>No effective policy limits which scripts can run (CSP)</h3>
+    <p class="where">HDR-02 at https://localhost:8443, high confidence</p>
+    <pre>The page has no Content-Security-Policy.</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>If an attacker manages to insert a script into a page, a good policy stops the browser from running it. It is a second line of defence, not a hole by itself.</dd>
+      <dt>How to fix it</dt><dd>Start with &#34;Content-Security-Policy: default-src &#39;self&#39;&#34;. Move inline scripts into files or give them a nonce. Test with Content-Security-Policy-Report-Only first.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again and check the browser console for blocked files.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/" rel="noreferrer">https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/</a><br>
+<a href="https://top10.owasp.org/2025/A05_2025-Injection/" rel="noreferrer">https://top10.owasp.org/2025/A05_2025-Injection/</a><br>
+<a href="https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/10-Content_Security_Policy" rel="noreferrer">https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/10-Content_Security_Policy</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+  <article class="finding low" id="HDR-03">
+  <p class="severity">Low</p>
+  <div>
+    <h3>Browser protections are missing</h3>
+    <p class="where">HDR-03 at https://localhost:8443, high confidence</p>
+    <pre>Clickjacking: no working frame-ancestors or X-Frame-Options.
+Content type: X-Content-Type-Options is not &#39;nosniff&#39;.</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>Without them, another site can show your pages in a hidden frame and trick visitors into clicking, a browser can treat an upload as a script, or full page addresses can leak.</dd>
+      <dt>How to fix it</dt><dd>Send &#34;Content-Security-Policy: frame-ancestors &#39;self&#39;&#34;, &#39;X-Content-Type-Options: nosniff&#39; and &#39;Referrer-Policy: strict-origin-when-cross-origin&#39;.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again, or look for the headers in &#39;curl -sI https://your-site/&#39;.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/" rel="noreferrer">https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/</a><br>
+<a href="https://wstg.owasp.org/latest/15-Client-side/08-Clickjacking" rel="noreferrer">https://wstg.owasp.org/latest/15-Client-side/08-Clickjacking</a><br>
+<a href="https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/12-Additional_Browser_Security_Controls" rel="noreferrer">https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/12-Additional_Browser_Security_Controls</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+  <article class="finding low" id="INF-01">
+  <p class="severity">Low</p>
+  <div>
+    <h3>Responses reveal exact software versions</h3>
+    <p class="where">INF-01 at https://localhost:8443, high confidence</p>
+    <pre>Server: DemoShop/1.4.2 Python/3.14.11</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>An exact version tells an attacker which known problems to try first. Hiding it is a small step. Keeping the software updated matters more.</dd>
+      <dt>How to fix it</dt><dd>Turn the version off, for example &#39;server_tokens off&#39; in nginx, &#39;ServerTokens Prod&#39; in Apache or &#39;expose_php = Off&#39; in PHP. Then check for updates.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again, or look at the headers in &#39;curl -sI https://your-site/&#39;.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/" rel="noreferrer">https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/</a><br>
+<a href="https://wstg.owasp.org/latest/05-Information_Gathering/02-Fingerprint_Web_Server" rel="noreferrer">https://wstg.owasp.org/latest/05-Information_Gathering/02-Fingerprint_Web_Server</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+  <article class="finding low" id="INF-02">
+  <p class="severity">Low</p>
+  <div>
+    <h3>Error pages show internal details</h3>
+    <p class="where">INF-02 at https://localhost:8443/wsa-missing-2bb3011ec59e3802, high confidence</p>
+    <pre>Shown: Python stack trace.</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>Error details show attackers how the code is built and where files are stored. They sometimes include passwords or personal data.</dd>
+      <dt>How to fix it</dt><dd>Turn off debug mode in production. Show a simple error page and log the details.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again, then cause a real error on a test copy of the site.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/" rel="noreferrer">https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/</a><br>
+<a href="https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/" rel="noreferrer">https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/</a><br>
+<a href="https://wstg.owasp.org/latest/12-Error_Handling/01-Improper_Error_Handling" rel="noreferrer">https://wstg.owasp.org/latest/12-Error_Handling/01-Improper_Error_Handling</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+  <article class="finding low" id="CNT-01">
+  <p class="severity">Low</p>
+  <div>
+    <h3>Secure pages load content over HTTP</h3>
+    <p class="where">CNT-01 at https://localhost:8443, high confidence</p>
+    <pre>&lt;img&gt; http://images.example/mug.png</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>A file loaded over HTTP can be changed on the way. A changed script controls the whole page, and a form that submits over HTTP reveals what the visitor typed.</dd>
+      <dt>How to fix it</dt><dd>Change the addresses to https://, or host the files on your own site.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again and look for mixed content warnings in the browser console.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/" rel="noreferrer">https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/</a><br>
+<a href="https://wstg.owasp.org/latest/13-Weak_Cryptography/03-Sensitive_Information_Sent_via_Unencrypted_Channels" rel="noreferrer">https://wstg.owasp.org/latest/13-Weak_Cryptography/03-Sensitive_Information_Sent_via_Unencrypted_Channels</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+</section>
+
+<section id="needs-review">
+  <h2>Needs a person to check</h2>
+  <p>The tool saw a sign of a problem but cannot tell whether it is real.</p>
+  <article class="finding low" id="CNT-02">
+  <p class="severity">Low</p>
+  <div>
+    <h3>External scripts run without an integrity check</h3>
+    <p class="where">CNT-02 at https://localhost:8443, high confidence</p>
+    <pre>https://widgets.example/chat.js (no integrity check)</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>A script from another site has full control of your page. If that site is hacked, so are your visitors. An integrity value makes the browser refuse a changed file.</dd>
+      <dt>How to fix it</dt><dd>Remove scripts you do not need. Host the rest yourself, or add integrity and crossorigin attributes. Services that change their script often cannot use integrity.</dd>
+      <dt>How to check the fix</dt><dd>Run the scan again and compare the list of scripts.</dd>
+      <dt>Read more</dt>
+      <dd>
+<a href="https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/" rel="noreferrer">https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/</a><br>
+<a href="https://top10.owasp.org/2025/A08_2025-Software_or_Data_Integrity_Failures/" rel="noreferrer">https://top10.owasp.org/2025/A08_2025-Software_or_Data_Integrity_Failures/</a><br>
+<a href="https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity" rel="noreferrer">https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity</a>
+      </dd>
+    </dl>
+  </div>
+</article>
+
+</section>
+
+<section id="not-tested">
+  <h2>Not tested</h2>
+  <p>These are unknown. They are not passes.</p>
+  <ul class="short">
+  <li><strong>HTTPS is available and HTTP redirects to it</strong> <span class="where">TLS-01</span><br>The site uses a custom port, so the matching HTTP and HTTPS addresses are unknown.</li>
+</ul>
+
+</section>
+
+
+<section id="scan">
+  <h2>About this scan</h2>
+  <p>web-security-audit 0.1.0 read 4 pages (limit 10) at up to 1 requests per second.</p>
+  <p>Permission: This computer.</p>
+  <details><summary>Pages read</summary>
+    <ul class="short"><li>https://localhost:8443</li><li>https://localhost:8443/about</li><li>https://localhost:8443/login</li><li>https://localhost:8443/search</li></ul>
+  </details>
+</section>
+
+<p class="reminder">A clean report does not prove that a site is secure. Automatic checks cannot judge things such as access rules, payments or backups.</p>
+</body>
+</html>

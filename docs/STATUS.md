@@ -1,6 +1,6 @@
 # Status
 
-**Milestone:** M8, release.
+**Milestone:** M8, release. Everything that does not need the owner is done.
 
 ## Done
 
@@ -10,11 +10,11 @@
 - **M4:** authorisation files, `wsa init`, `wsa evaluate` and Level 1 (`docs/real-world-results.md`). The case study of the owner's live site is still open.
 - **M5:** `wsa checklist`, 13 questions, and answers in the report through `wsa report --checklist`
 - **M6:** `wsa verify`, `wsa scan --active` with ZAP behind a gateway, and Level 1 with active scans
+- **M8:** README, `docs/checks.md`, `docs/how-it-works.md` and the sample report. Tag `v1.0.0-rc.1`
 
 ## Next step
 
-M8: README, `docs/checks.md`, `docs/how-it-works.md`, the sample report and a release tag.
-M7 needs the owner.
+M7 needs the owner. After it, tag v1.0.0.
 
 ## Good to know
 
