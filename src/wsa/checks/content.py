@@ -38,7 +38,7 @@ EXTERNAL_SCRIPTS = CheckInfo(
     reference=(
         SUPPLY_CHAIN,
         INTEGRITY,
-        "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity",
+        "https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity",
     ),
 )
 

@@ -3,7 +3,7 @@
 import re
 
 from wsa.checks.references import MISCONFIGURATION, wstg
-from wsa.models import CheckInfo, Finding, Severity, SiteSnapshot, Status, Unavailable
+from wsa.models import CheckInfo, Confidence, Finding, Severity, SiteSnapshot, Status, Unavailable
 
 SESSION_COOKIES = CheckInfo(
     id="CKE-01",
@@ -30,14 +30,30 @@ def check_session_cookies(site: SiteSnapshot) -> Finding:
         )
 
     seen: dict[str, tuple[str, set[str]]] = {}
+    possible: dict[str, tuple[str, set[str]]] = {}
     for page in site.responses:
         for header in page.header_values("Set-Cookie"):
-            name, attributes = _parse_cookie(header)
-            if _is_session_cookie(name) and attributes.get("max-age") != "0":
-                _, earlier = seen.get(name, ("", set()))
-                missing = _missing_protections(attributes, is_https=page.is_https)
-                seen[name] = (page.url, earlier | missing)
+            name, value, attributes = _parse_cookie(header)
+            if attributes.get("max-age") == "0" or ANTI_FORGERY_NAME.search(name):
+                continue
+            if SESSION_NAME.search(name):
+                group = seen
+            elif "httponly" in attributes and _looks_random(value):
+                group = possible
+            else:
+                continue
+            _, earlier = group.get(name, ("", set()))
+            group[name] = (page.url, earlier | _missing_protections(attributes, page.is_https))
 
+    unclear = {name: weak for name, weak in possible.items() if weak[1]}
+    if unclear and not any(missing for _, missing in seen.values()):
+        return SESSION_COOKIES.finding(
+            Status.NEEDS_REVIEW,
+            url=next(iter(unclear.values()))[0],
+            evidence=f"These may be session cookies.\n{_describe(unclear)}",
+            severity=Severity.LOW,
+            confidence=Confidence.LOW,
+        )
     if not seen:
         return SESSION_COOKIES.finding(
             Status.NOT_TESTED,
@@ -51,10 +67,7 @@ def check_session_cookies(site: SiteSnapshot) -> Finding:
         return SESSION_COOKIES.finding(
             Status.FAIL,
             url=next(iter(weak.values()))[0],
-            evidence="\n".join(
-                f"Cookie '{name}' lacks: {', '.join(sorted(missing))}"
-                for name, (_, missing) in weak.items()
-            ),
+            evidence=_describe(weak),
             severity=Severity.MEDIUM if problems & {"Secure", "HttpOnly"} else Severity.LOW,
         )
 
@@ -70,20 +83,29 @@ def check_session_cookies(site: SiteSnapshot) -> Finding:
     )
 
 
-def _parse_cookie(header: str) -> tuple[str, dict[str, str]]:
+def _describe(cookies: dict[str, tuple[str, set[str]]]) -> str:
+    """Name each cookie, but never show its value."""
+    return "\n".join(
+        f"Cookie '{name}' lacks: {', '.join(sorted(missing))}"
+        for name, (_, missing) in cookies.items()
+    )
+
+
+def _parse_cookie(header: str) -> tuple[str, str, dict[str, str]]:
     first, *rest = header.split(";")
     attributes = {}
     for part in rest:
-        key, _, value = part.partition("=")
-        attributes[key.strip().lower()] = value.strip().lower()
-    return first.partition("=")[0].strip(), attributes
+        key, _, setting = part.partition("=")
+        attributes[key.strip().lower()] = setting.strip().lower()
+    name, _, value = first.partition("=")
+    return name.strip(), value.strip(), attributes
 
 
-def _is_session_cookie(name: str) -> bool:
-    return bool(SESSION_NAME.search(name)) and not ANTI_FORGERY_NAME.search(name)
+def _looks_random(value: str) -> bool:
+    return bool(re.fullmatch(r"(?=.*\d)(?=.*[A-Za-z])[\w.%+/=-]{16,}", value))
 
 
-def _missing_protections(attributes: dict[str, str], *, is_https: bool) -> set[str]:
+def _missing_protections(attributes: dict[str, str], is_https: bool) -> set[str]:
     missing = set()
     if is_https and "secure" not in attributes:
         missing.add("Secure")

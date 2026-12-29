@@ -97,8 +97,10 @@ class Collector:
             for embed in page_content.embeds(page)
             if embed.tag == "script"
         ]
-        for url in self._new_urls(script_urls, seen)[:MAX_SCRIPTS]:
-            script = self._visit(url)
+        # A page may also link to a script, so reuse the file if the crawl already has it.
+        received = {_path(httpx.URL(page.url)): page for page in self._responses}
+        for url in self._new_urls(script_urls, set())[:MAX_SCRIPTS]:
+            script = received.get(_path(url)) or self._visit(url)
             if isinstance(script, Page) and script.status_code == 200:
                 self._scripts.append(script)
 
