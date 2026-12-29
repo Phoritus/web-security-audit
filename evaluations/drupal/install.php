@@ -25,7 +25,6 @@ install_drupal([
                 'mail' => 'admin@example.com',
                 'pass' => ['pass1' => $password, 'pass2' => $password],
             ],
-            'update_status_module' => [1 => false, 2 => false],
             'clean_url' => true,
             'op' => 'Save and continue',
         ],

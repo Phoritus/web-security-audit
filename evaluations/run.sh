@@ -15,7 +15,13 @@ for port in 3000 3001 3002; do
 done
 docker compose exec -T drupal sh -c \
     'cp sites/default/default.settings.php sites/default/settings.php && chown -R www-data sites'
-docker compose exec -T --user www-data drupal php /install-site.php
+# PHP reports success even when Drupal's installer fails, so look for the last line that it prints.
+installer=$(docker compose exec -T --user www-data drupal php /install-site.php)
+echo "$installer"
+case $installer in
+    *"Drupal is installed"*) ;;
+    *) exit 1 ;;
+esac
 
 echo "juice-shop 3000
 drupal 3001
@@ -25,7 +31,8 @@ gitea 3002" | while read -r name port; do
     if [ -n "$active" ] && [ -f "$name/answers-active.yaml" ]; then
         answers=$name/answers-active.yaml
     fi
-    wsa scan "http://localhost:$port" $active -o "$output/$name.json" </dev/null
+    wsa scan "http://localhost:$port" $active --config settings.yaml \
+        -o "$output/$name.json" </dev/null
     echo "== $name"
     wsa evaluate "$output/$name.json" --expected "$answers" | tee "$output/$name.txt"
 done

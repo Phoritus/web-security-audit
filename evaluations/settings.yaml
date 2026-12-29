@@ -1,0 +1,2 @@
+# ZAP needs more than the usual 10 minutes to finish on Drupal and Gitea.
+active_scan_minutes: 60
