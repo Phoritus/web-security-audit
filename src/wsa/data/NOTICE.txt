@@ -1,0 +1,4 @@
+libraries.json is derived from the RetireJS vulnerability database
+(https://github.com/RetireJS/retire.js), Copyright Erlend Oftedal and contributors,
+licensed under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+It was shortened and reformatted by tools/update_libraries.py. Snapshot date: 2026-12-29.

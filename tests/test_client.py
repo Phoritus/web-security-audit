@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from tests.conftest import StartSite
-from wsa.client import FetchError, Limits, ScopedClient
+from wsa.client import FetchError, Limits, ScanStopped, ScopedClient
 from wsa.scope import IPAddress, ScopeVerdict, Target
 
 LOOPBACK = [ip_address("127.0.0.1")]
@@ -172,7 +172,7 @@ def test_stops_reading_at_the_size_limit(start_site: StartSite, allow_only: Allo
     limits = Limits(requests_per_second=1000, max_response_bytes=1000)
 
     with client_for(url, limits=limits) as client:
-        assert len(client.get(httpx.URL(url)).body) == 1000
+        assert len(client.get(httpx.URL(url)).page.body) == 1000
 
 
 def test_waits_between_requests(start_site: StartSite, allow_only: Allow) -> None:
@@ -186,3 +186,70 @@ def test_waits_between_requests(start_site: StartSite, allow_only: Allow) -> Non
         client.get(httpx.URL(url))
 
     assert time.monotonic() - start >= 0.15
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_stops_when_the_site_asks_to_slow_down(
+    start_site: StartSite, allow_only: Allow, status: int
+) -> None:
+    site = start_site(https=False)
+    url = f"http://localhost:{site.port}/"
+    site.respond("/", status=status)
+    allow_only(url)
+
+    with client_for(url) as client:
+        client.get(httpx.URL(url))
+        with pytest.raises(ScanStopped):
+            client.get(httpx.URL(url))
+
+    assert site.requests == ["/"]
+
+
+def test_stops_after_three_errors_in_a_row(start_site: StartSite, allow_only: Allow) -> None:
+    site = start_site(https=False)
+    url = f"http://localhost:{site.port}/"
+    site.respond("/", status=500)
+    allow_only(url)
+
+    with client_for(url) as client:
+        for _ in range(3):
+            client.get(httpx.URL(url))
+        with pytest.raises(ScanStopped):
+            client.get(httpx.URL(url))
+
+    assert len(site.requests) == 3
+
+
+@pytest.mark.parametrize(
+    ("path", "excluded"),
+    [("/logout", True), ("/logout/now", True), ("/logout-help", False), ("/", False)],
+)
+def test_excluded_paths_are_never_requested(
+    start_site: StartSite, allow_only: Allow, path: str, excluded: bool
+) -> None:
+    site = start_site(https=False)
+    site.respond(path)
+    url = f"http://localhost:{site.port}{path}"
+    allow_only(url)
+    limits = Limits(requests_per_second=1000, exclude_paths=("/logout",))
+
+    with client_for(url, limits=limits) as client:
+        if excluded:
+            with pytest.raises(FetchError, match="excluded"):
+                client.get(httpx.URL(url))
+        else:
+            client.get(httpx.URL(url))
+
+    assert site.requests == ([] if excluded else [path])
+
+
+def test_tells_a_closed_port_apart_from_other_failures(allow_only: Allow) -> None:
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        port = server.getsockname()[1]
+    url = f"http://localhost:{port}/"
+    allow_only(url)
+
+    with client_for(url) as client, pytest.raises(FetchError) as error:
+        client.get(httpx.URL(url))
+
+    assert error.value.refused

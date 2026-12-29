@@ -5,8 +5,10 @@ description = "Audit your own website and get a clear security report."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "beautifulsoup4>=4.13",
     "httpx>=0.28",
     "pydantic>=2.10",
+    "pyyaml>=6",
     "typer>=0.15",
 ]
 
@@ -19,8 +21,10 @@ dev = [
     "mypy>=1.14",
     "pip-audit>=2.7",
     "pytest>=8.3",
+    "pytest-xdist>=3.6",
     "ruff>=0.9",
     "trustme>=1.2",
+    "types-pyyaml>=6.0.12.20261226",
 ]
 
 [build-system]
@@ -35,6 +39,7 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = ["RUF001"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]

@@ -11,3 +11,6 @@ dist/
 *.result.json
 authorisation*.yaml
 .audit/
+
+# Private keys that the demo creates.
+/demo/certificates/

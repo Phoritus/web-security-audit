@@ -26,8 +26,13 @@ class LocalSite:
         status: int = 200,
         headers: list[tuple[str, str]] | None = None,
         body: bytes = b"<h1>Hello</h1>",
+        content_type: str = "text/html",
     ) -> None:
-        self.responses[path] = (status, headers or [], body)
+        self.responses[path] = (
+            status,
+            [("Content-Type", content_type), *(headers or [])],
+            body,
+        )
 
 
 StartSite = Callable[..., LocalSite]
@@ -44,13 +49,18 @@ def start_site(test_ca: trustme.CA, tmp_path: Path) -> Iterator[StartSite]:
     ca_file = tmp_path / "test-ca.pem"
     test_ca.cert_pem.write_to_path(ca_file)
 
-    def start(*, https: bool = True, certificate_for: str = "localhost") -> LocalSite:
+    def start(
+        *,
+        https: bool = True,
+        certificate_for: str = "localhost",
+        configure_tls: Callable[[ssl.SSLContext], None] = lambda context: None,
+    ) -> LocalSite:
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
                 site.requests.append(self.path)
                 site.request_headers.append({k.lower(): v for k, v in self.headers.items()})
                 status, headers, body = site.responses.get(self.path, (404, [], b"Not found"))
-                self.send_response(status)
+                self.send_response_only(status)
                 for name, value in headers:
                     self.send_header(name, value)
                 self.send_header("Content-Length", str(len(body)))
@@ -68,6 +78,7 @@ def start_site(test_ca: trustme.CA, tmp_path: Path) -> Iterator[StartSite]:
         if https:
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             test_ca.issue_cert(certificate_for).configure_cert(context)
+            configure_tls(context)
             server.socket = context.wrap_socket(
                 server.socket, server_side=True, do_handshake_on_connect=False
             )

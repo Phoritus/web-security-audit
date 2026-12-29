@@ -6,7 +6,7 @@
 |---|---|
 | Project brief | Owner |
 | Project setup, CI, context files | Claude |
-| HDR-01 and the local HTTPS test server | Claude |
+| All other checks, the crawler, the demo sites and their tests | Claude |
 | HTTP client, `wsa scan`, `Target` and the tests for `check_scope` | Claude |
 | `check_scope` | Claude (first reserved for the owner, see 2026-12-29) |
 | CKE-01 | Claude (first reserved for the owner, see 2026-12-29) |
@@ -30,3 +30,9 @@
 | 2026-12-29 | Until authorisation files arrive in M4, `wsa scan` refuses every site except localhost. | It keeps the permission rule true from the first version. | Claude | Claude, for the owner to review |
 | 2026-12-29 | Claude finishes the project alone, including `check_scope`, CKE-01 and COR-01, and does not stop after each milestone. | The owner prefers to study the finished project line by line. | Owner | Owner |
 | 2026-12-29 | Levels 2 to 4 of real-world testing stay open until the owner supplies a target and its permission. | Nobody else can give that permission, and the brief forbids guessing it. | Claude | Claude, following the brief |
+| 2026-12-29 | A missing Referrer-Policy alone does not fail HDR-03. | Current browsers already use `strict-origin-when-cross-origin`, so the real effect is small. | Claude | Claude |
+| 2026-12-29 | CKE-01 recognises session cookies by name and reports `NOT TESTED` when it sees none. | A site may set the cookie only after login, so silence is not a pass. | Claude | Claude |
+| 2026-12-29 | TLS-03 passes only when the server sends a TLS alert. A dropped connection is `NOT TESTED`. | A firewall or this computer can also drop a connection. | Claude | Claude |
+| 2026-12-29 | LIB-01 uses a bundled copy of the RetireJS database (Apache 2.0). | The brief names no source, and downloading it during a scan would contact another host. | Claude | Claude |
+| 2026-12-29 | INF-02 names the kind of detail it found and never copies the text. | Error pages can hold passwords and personal data. | Claude | Claude |
+| 2026-12-29 | A scan visits 10 pages by default, one address per path. | It takes under a minute and stays gentle. `max_pages` can raise it. | Claude | Claude |

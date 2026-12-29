@@ -6,14 +6,14 @@ import pytest
 from tests.conftest import StartSite
 from wsa.checks import run_checks
 from wsa.checks.headers import check_hsts
-from wsa.models import Page, SiteSnapshot, Status
+from wsa.models import Page, SiteSnapshot, Status, Unavailable
 
 ONE_YEAR = "max-age=31536000"
 
 
 def snapshot(*hsts: str, url: str = "https://example.com/") -> SiteSnapshot:
     headers = [("Strict-Transport-Security", value) for value in hsts]
-    return SiteSnapshot(target=url, home=Page(url=url, status_code=200, headers=headers))
+    return SiteSnapshot(target=url, home=Page(url=url, status_code=200, headers=tuple(headers)))
 
 
 @pytest.mark.parametrize(
@@ -69,7 +69,9 @@ def test_not_applicable_where_browsers_ignore_the_header(url: str) -> None:
 
 
 def test_not_tested_with_the_reason_when_no_page_was_received() -> None:
-    site = SiteSnapshot(target="https://example.com/", home_error="connection refused")
+    site = SiteSnapshot(
+        target="https://example.com/", home=Unavailable(reason="connection refused")
+    )
 
     finding = check_hsts(site)
 
@@ -96,6 +98,6 @@ def test_with_a_real_https_response(
     response = httpx.get(url, verify=trust_test_ca, trust_env=False)
 
     page = Page(
-        url=url, status_code=response.status_code, headers=list(response.headers.multi_items())
+        url=url, status_code=response.status_code, headers=tuple(response.headers.multi_items())
     )
     assert check_hsts(SiteSnapshot(target=url, home=page)).status is expected

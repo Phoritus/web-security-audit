@@ -1,13 +1,19 @@
 # Status
 
-**Milestone:** M1, one check end to end.
+**Milestone:** M2, passive audit.
 
-## M1
+## Done
 
-- [x] Project setup, CI and context files
-- [x] HDR-01, tested against a local HTTPS server
-- [x] Scope check, JSON output and `wsa scan`
+- **M1:** project setup, CI, HDR-01, scope check, JSON output and `wsa scan`
+- **M2:** crawler, all 13 passive checks, settings file and both demo sites
 
 ## Next step
 
-M2: the crawler, all passive checks and both demo sites.
+M3: HTML report and `wsa compare`.
+
+## Waiting for the owner
+
+- Level 2: the owner's live site, then a site with written permission
+- Level 3: a retired Hack The Box machine
+- Level 4: one bug bounty program
+- "What I built and what I learned" in the README
