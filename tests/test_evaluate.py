@@ -20,7 +20,7 @@ ANSWERS = Answers.model_validate(
 )
 
 
-def test_counts_found_missed_false_alarms_and_out_of_reach() -> None:
+def test_counts_found_missed_unlisted_and_out_of_reach() -> None:
     scan = result(
         finding("HDR-01"),
         finding("INF-01", status="PASS"),
@@ -33,7 +33,7 @@ def test_counts_found_missed_false_alarms_and_out_of_reach() -> None:
 
     assert [problem.check for problem in score.found] == ["HDR-01", "LIB-01"]
     assert [problem.check for problem in score.missed] == ["INF-01"]
-    assert [alarm.id for alarm in score.false_alarms] == ["COR-01"]
+    assert [item.id for item in score.unlisted] == ["COR-01"]
     assert [problem.what for problem in score.out_of_reach] == ["SQL injection in the login form"]
 
 
@@ -43,7 +43,7 @@ def test_the_right_check_with_the_wrong_evidence_is_not_found() -> None:
     score = evaluate(scan, ANSWERS)
 
     assert "LIB-01" in [problem.check for problem in score.missed]
-    assert [alarm.id for alarm in score.false_alarms] == ["LIB-01"]
+    assert [item.id for item in score.unlisted] == ["LIB-01"]
 
 
 def test_a_misspelled_check_is_refused() -> None:
@@ -61,3 +61,4 @@ def test_evaluate_command(tmp_path: Path) -> None:
     assert done.exit_code == 0, done.output
     assert "Found: 1" in done.output
     assert "Missed: 0" in done.output
+    assert "Not in the answer list: 0" in done.output

@@ -36,6 +36,7 @@ SHOWN_HOSTS = 10
 
 ALREADY_CHECKED = {
     "10003": "LIB-01",
+    "10009": "INF-01",
     "10010": "CKE-01",
     "10011": "CKE-01",
     "10017": "CNT-02",
@@ -56,7 +57,7 @@ ALREADY_CHECKED = {
 
 ZAP = CheckInfo(
     id="ZAP",
-    title="The active scan ran to the end",
+    title="Active scan with OWASP ZAP",
     problem="The active scan did not finish",
     why_it_matters="Some problems show only when a scanner sends test attacks.",
     how_to_fix="Nothing to fix. Look at each ZAP alert by hand.",

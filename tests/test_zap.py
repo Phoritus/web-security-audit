@@ -61,6 +61,14 @@ def test_repeats_and_noise_are_left_out() -> None:
     assert [alert.id for alert in alerts(finding("HDR-02", "FAIL"))] == ["ZAP-40012"]
 
 
+def test_a_server_banner_is_not_reported_twice() -> None:
+    report = REPORT.replace("10038", "10009")
+
+    found = read_alerts(report, [finding("INF-01", "FAIL")])
+
+    assert [alert.id for alert in found] == ["ZAP-40012"]
+
+
 def test_an_alert_stays_when_our_own_check_did_not_find_the_problem() -> None:
     for status in ("PASS", "NOT TESTED"):
         assert "ZAP-10038-1" in [alert.id for alert in alerts(finding("HDR-02", status))]
@@ -195,6 +203,7 @@ def test_an_unfinished_scan_is_not_tested_but_keeps_its_alerts(
 
     assert summary.status is Status.NOT_TESTED
     assert "time limit" in summary.evidence
+    assert "ran to the end" not in summary.title
     assert found
 
 
