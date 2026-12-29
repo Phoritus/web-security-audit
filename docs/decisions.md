@@ -42,3 +42,4 @@
 | 2026-12-29 | A training target must be a private IP address, not a name. | A name could resolve to a machine outside the training network. | Claude, from the brief's rule | Claude |
 | 2026-12-29 | After Level 1, CKE-01 and INF-01 report less certain signs as `NEEDS REVIEW`. | They missed real problems on Gitea. A person can judge a likely sign, but only if it is shown. | Claude | Claude |
 | 2026-12-29 | The missed stack trace on Juice Shop stays missed. | Finding it needs a path written for one product, which the brief forbids. | Claude, from the brief's rule | Claude |
+| 2026-12-29 | `admin` is a separate feature in the settings file. | The brief has admin questions but no matching feature, so a blog without an admin area would be asked for no reason. | Claude | Claude |

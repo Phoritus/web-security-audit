@@ -1,6 +1,6 @@
 # Status
 
-**Milestone:** M5, manual checklist.
+**Milestone:** M6, active scan.
 
 ## Done
 
@@ -8,10 +8,11 @@
 - **M2:** crawler, all 13 passive checks, settings file and both demo sites
 - **M3:** HTML report and `wsa compare`
 - **M4:** authorisation files, `wsa init`, `wsa evaluate` and Level 1 (`docs/real-world-results.md`). The case study of the owner's live site is still open.
+- **M5:** `wsa checklist`, 13 questions, and answers in the report through `wsa report --checklist`
 
 ## Next step
 
-Merge the manual checklist (branch `feat/checklist`), then M6: ownership verification and ZAP.
+M6: ownership verification and ZAP.
 Docker hangs on this computer, so everything that needs Docker is tested in GitHub Actions.
 
 ## Waiting for the owner

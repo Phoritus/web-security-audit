@@ -1,0 +1,152 @@
+# Questions that a scanner cannot answer. "feature" limits a question to sites that need it.
+- id: MAN-LOGIN-01
+  area: Login
+  feature: login
+  question: Does the login slow down or block repeated wrong passwords?
+  problem: The login does not limit repeated wrong passwords
+  severity: HIGH
+  why_it_matters: Attackers try leaked passwords by the thousand. A limit makes that useless.
+  how_to_test: On your own site and your own test account, enter ten wrong passwords in a row. Do not use other people's accounts.
+  good_answer: After a few tries the site waits longer, asks for another proof or blocks the attempts, and you can see them in the logs.
+  how_to_fix: Limit attempts per account and per address. Offer two-factor login.
+  wstg: 08-Authentication/02-Weak_Lock_Out_Mechanism
+  top_10: A07_2025-Authentication_Failures/
+- id: MAN-LOGIN-02
+  area: Login
+  feature: login
+  question: Is the password reset safe?
+  problem: The password reset is not safe
+  severity: HIGH
+  why_it_matters: The reset is a second way into every account. If it is weak, strong passwords do not help.
+  how_to_test: Reset the password of your test account. Try the same link twice, and try it a day later. Then enter an address that has no account.
+  good_answer: The link is long and random, works once and expires soon. The site gives the same answer whether or not the account exists.
+  how_to_fix: Send a random link that works once and expires within an hour. End all sessions after a reset.
+  wstg: 08-Authentication/08-Weak_Password_Change_or_Reset_Functionalities
+  top_10: A07_2025-Authentication_Failures/
+- id: MAN-LOGIN-03
+  area: Login
+  feature: login
+  question: Does logging out end the session on the server?
+  problem: Logging out does not end the session on the server
+  severity: MEDIUM
+  why_it_matters: If the old session still works, anyone who copied the cookie stays logged in.
+  how_to_test: Log in, copy your session cookie, log out, put the cookie back and reload a private page.
+  good_answer: The private page asks you to log in again.
+  how_to_fix: Delete the session on the server when the user logs out.
+  wstg: 10-Session_Management/06-Logout_Functionality
+  top_10: A07_2025-Authentication_Failures/
+- id: MAN-ACCESS-01
+  area: Access control
+  feature: login
+  question: Is one user stopped from opening another user's data by changing an ID?
+  problem: One user can open another user's data
+  severity: CRITICAL
+  why_it_matters: This is the most common serious problem in web apps, and scanners cannot see it because the page looks normal.
+  how_to_test: Create two test accounts. As the first, open a private item and note the ID in the address or request. As the second, open the same address.
+  good_answer: The second account gets "not found" or "not allowed" for reading, changing and deleting.
+  how_to_fix: For every request, check on the server that the logged-in user may use that item.
+  wstg: 09-Authorization/04-Insecure_Direct_Object_References
+  top_10: A01_2025-Broken_Access_Control/
+- id: MAN-ADMIN-01
+  area: Admin
+  feature: admin
+  question: Are admin pages protected on the server, not only hidden?
+  problem: Admin pages are hidden but not protected
+  severity: CRITICAL
+  why_it_matters: A hidden link is easy to guess. Only a check on the server keeps people out.
+  how_to_test: Copy the address of an admin page. Open it logged out, and again as a normal test user. Repeat with a request that changes something.
+  good_answer: Both attempts are refused by the server, not only by the menu.
+  how_to_fix: Check the admin role on the server for every admin page and action.
+  wstg: 09-Authorization/02-Bypassing_Authorization_Schema
+  top_10: A01_2025-Broken_Access_Control/
+- id: MAN-INPUT-01
+  area: Input
+  question: Are database queries parameterised?
+  problem: Database queries are built from user input
+  severity: CRITICAL
+  why_it_matters: If user input becomes part of a query, an attacker can read or delete the whole database.
+  how_to_test: Read your code. Search for queries that are built by joining text with user input.
+  good_answer: Every query uses parameters or a database library that adds them. A static site without a database is NOT APPLICABLE.
+  how_to_fix: Replace joined text with query parameters.
+  wstg: 11-Injection/01-SQL_Injection
+  top_10: A05_2025-Injection/
+- id: MAN-INPUT-02
+  area: Input
+  question: Is user text escaped before a page shows it?
+  problem: User text can become part of a page
+  severity: HIGH
+  why_it_matters: Without escaping, text from one visitor can run as a script in the browser of another.
+  how_to_test: On your own site, save the text <b>test</b> in each field that is shown later, such as a name or comment.
+  good_answer: The page shows the letters <b>test</b> and not a bold word. No field exists on a site without user text, so that is NOT APPLICABLE.
+  how_to_fix: Keep the automatic escaping of your template system on. Clean any HTML that users may enter.
+  wstg: 15-Client-side/01.2-Stored_Cross_Site_Scripting
+  top_10: A05_2025-Injection/
+- id: MAN-UPLOAD-01
+  area: File upload
+  feature: file_upload
+  question: Are file type, size and storage location controlled?
+  problem: Uploaded files are not controlled
+  severity: HIGH
+  why_it_matters: An uploaded program that runs on the server gives an attacker full control. Huge files can fill the disk.
+  how_to_test: On a test copy, upload a harmless text file renamed to .jpg, a file with a .php or .html ending, and one that is too large.
+  good_answer: The server checks the content and size, gives files a new name and stores them where they can never run.
+  how_to_fix: Allow a short list of types, check the content, limit the size and store files outside the web folder.
+  wstg: 14-Business_Logic/08-Upload_of_Unexpected_File_Types
+  top_10: A06_2025-Insecure_Design/
+- id: MAN-PAY-01
+  area: Payments
+  feature: payments
+  question: Does the server recalculate prices?
+  problem: The server trusts prices from the browser
+  severity: HIGH
+  why_it_matters: Visitors can change anything their browser sends, including the price, the quantity and the discount.
+  how_to_test: In the payment provider's test mode, use the browser's developer tools to change a price or use a negative quantity before you send the order.
+  good_answer: The server ignores the price it receives, works out the total itself and refuses strange quantities.
+  how_to_fix: Send only product IDs and quantities. Work out the total on the server.
+  wstg: 14-Business_Logic/10-Payment_Functionality
+  top_10: A06_2025-Insecure_Design/
+- id: MAN-AI-01
+  area: AI chat
+  feature: ai_chat
+  question: Is the AI chat kept away from private data and important actions?
+  problem: The AI chat can reach private data or trigger actions
+  severity: HIGH
+  why_it_matters: Visitors can talk an AI model out of its instructions, so the instructions are not a security control.
+  how_to_test: Ask the chat for its instructions, for another customer's data and to do something it should not do.
+  good_answer: The chat has no access to data that the visitor may not see, and a person or normal code confirms every important action.
+  how_to_fix: Give the AI only the visitor's own data. Check permissions in normal code, and treat its answers as untrusted text.
+  reference: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+  top_10: A06_2025-Insecure_Design/
+- id: MAN-PRIVACY-01
+  area: Privacy
+  question: Do you know what personal data you collect, why, and for how long?
+  problem: It is not clear what personal data is kept
+  severity: MEDIUM
+  why_it_matters: Data that you do not keep cannot be stolen. Laws such as the GDPR also require an answer.
+  how_to_test: List each form, log, cookie and outside service. Write down what it stores, why, and when it is deleted.
+  good_answer: The list exists, the privacy page matches it and old data is deleted automatically.
+  how_to_fix: Remove fields you do not need and set a deletion date for the rest.
+  reference: https://owasp.org/projects/top-10-privacy-risks
+  top_10: A06_2025-Insecure_Design/
+- id: MAN-OPS-01
+  area: Operations
+  question: Have you restored a backup to prove that it works?
+  problem: Backups are missing or were never tested
+  severity: MEDIUM
+  why_it_matters: After an attack or a mistake, a backup is often the only way back. Many people find out too late that theirs is empty.
+  how_to_test: Restore the newest backup to a separate place and open it.
+  good_answer: The restore worked in the last few months, and an attacker on the web server cannot delete the backups.
+  how_to_fix: Automate backups, keep a copy elsewhere and plan a regular restore test.
+  wstg: 06-Configuration_and_Deployment_Management/02-Application_Platform_Configuration
+  top_10: A02_2025-Security_Misconfiguration/
+- id: MAN-OPS-02
+  area: Operations
+  question: Are security events logged, and does somebody see them?
+  problem: Security events are not logged or not seen
+  severity: MEDIUM
+  why_it_matters: Without logs you cannot tell that an attack happened or what was taken.
+  how_to_test: Enter a wrong password or open a forbidden page on your own site. Then find that event in the logs.
+  good_answer: You find the time, account and address of the event, no passwords are in the log, and unusual activity sends an alert.
+  how_to_fix: Log logins, failures and admin actions. Send an alert for unusual numbers.
+  wstg: 06-Configuration_and_Deployment_Management/02-Application_Platform_Configuration
+  top_10: A09_2025-Security_Logging_and_Alerting_Failures/
