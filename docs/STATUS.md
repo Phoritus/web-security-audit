@@ -10,4 +10,7 @@
 
 ## Next step
 
-Build the HTTP client and `wsa scan` around the `check_scope` stub, then wait for the owner to write it.
+The owner writes `check_scope` in `src/wsa/scope.py` on branch `feat/scope-and-scan` (draft PR 3).
+Its specification is `tests/test_scope.py`. The 4 failing tests in `tests/test_scan.py` need it too.
+
+After that: review the attempt, merge once the owner agrees, then run the end-of-milestone demo.

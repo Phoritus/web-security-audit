@@ -1,9 +1,14 @@
 """Command-line entry point."""
 
+import ssl
 from importlib.metadata import version
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, NoReturn
 
 import typer
+
+from wsa.scan import scan as run_scan
+from wsa.scope import InvalidTarget, Target
 
 app = typer.Typer(no_args_is_help=True, help="Audit your own website.")
 
@@ -24,3 +29,49 @@ def main(
     ] = False,
 ) -> None:
     pass
+
+
+@app.command()
+def scan(
+    url: Annotated[str, typer.Argument(help="The site to audit, such as http://localhost:3000.")],
+    output: Annotated[
+        Path | None, typer.Option("--output", "-o", help="Write the JSON result to this file.")
+    ] = None,
+    ca_file: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True,
+            dir_okay=False,
+            help="Also trust this certificate authority, for a local HTTPS site.",
+        ),
+    ] = None,
+) -> None:
+    """Run a passive audit of a site you own or have permission to test."""
+    try:
+        target = Target.parse(url)
+    except InvalidTarget as error:
+        _refuse(str(error))
+    if not target.is_local:
+        _refuse(
+            "Every site except localhost needs an authorisation file. "
+            "This version cannot read one yet, so no request was sent."
+        )
+
+    try:
+        result = run_scan(target, ca_file=ca_file)
+    except ssl.SSLError:
+        _refuse("The --ca-file is not a valid PEM certificate.")
+    report = result.model_dump_json(indent=2)
+    if output is None:
+        typer.echo(report)
+    else:
+        output.write_text(report + "\n", encoding="utf-8")
+        typer.echo(f"Result written to {output}")
+    if not result.reached:
+        typer.echo("The site could not be reached, so nothing was tested.", err=True)
+        raise typer.Exit(1)
+
+
+def _refuse(message: str) -> NoReturn:
+    typer.echo(message, err=True)
+    raise typer.Exit(2)

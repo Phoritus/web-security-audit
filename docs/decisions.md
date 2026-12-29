@@ -7,6 +7,7 @@
 | Project brief | Owner |
 | Project setup, CI, context files | Claude |
 | HDR-01 and the local HTTPS test server | Claude |
+| HTTP client, `wsa scan`, `Target` and the tests for `check_scope` | Claude |
 | `check_scope` | Reserved for the owner, not written yet |
 | CKE-01 | Reserved for the owner, not written yet |
 | COR-01 | Reserved for the owner, not written yet |
@@ -24,3 +25,6 @@
 | 2026-12-29 | Claude merges PRs when CI passes, except PRs with owner-written functions. Work stops at the end of each milestone. | Speed, while the owner keeps control of their own code. | Both | Owner |
 | 2026-12-29 | HDR-01 fails a max-age under one year, with severity LOW. | The current OWASP guide (WSTG-CONF-06) recommends at least 31536000 seconds. The risk needs an attacker on the visitor's network. | Claude | Claude, for the owner to review |
 | 2026-12-29 | Checks receive a snapshot of the site and never send requests. | One place controls all traffic, and checks can be tested without a network. | Claude | Claude, for the owner to review |
+| 2026-12-29 | The host is resolved once per scan, and every connection goes to those checked addresses. | A later DNS change cannot move the scan to another machine. | Claude | Claude, for the owner to review |
+| 2026-12-29 | Ports 80 and 443 count as one site. Any other port must match exactly. | An HTTP to HTTPS redirect on the same host should work. | Claude | Claude, for the owner to review |
+| 2026-12-29 | Until authorisation files arrive in M4, `wsa scan` refuses every site except localhost. | It keeps the permission rule true from the first version. | Claude | Claude, for the owner to review |
