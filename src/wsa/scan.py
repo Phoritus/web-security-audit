@@ -8,8 +8,10 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from wsa.checks import run_checks
-from wsa.client import FetchError, Limits, ScopedClient, url_for_report
-from wsa.models import Finding, SiteSnapshot
+from wsa.client import Limits, ScopedClient
+from wsa.config import Config
+from wsa.crawler import Collector
+from wsa.models import Finding, Page
 from wsa.scope import Target
 
 
@@ -21,31 +23,31 @@ class ScanResult(BaseModel):
     started_at: datetime
     scan_type: Literal["passive"] = "passive"
     settings: Limits
+    max_pages: int
     reached: bool
+    pages_visited: tuple[str, ...]
     blocked_redirects: tuple[str, ...]
+    stopped_early: str | None
     findings: tuple[Finding, ...]
 
 
-def scan(target: Target, *, ca_file: Path | None = None) -> ScanResult:
+def scan(target: Target, config: Config, *, ca_file: Path | None = None) -> ScanResult:
     started_at = datetime.now(UTC)
-    limits = Limits()
-    address = url_for_report(target.url)
-    blocked: tuple[str, ...] = ()
+    limits = Limits(
+        requests_per_second=config.requests_per_second, exclude_paths=config.exclude_paths
+    )
     with ScopedClient(target, limits=limits, ca_file=ca_file) as client:
-        try:
-            reply = client.get(target.url)
-        except FetchError as error:
-            site = SiteSnapshot(target=address, home_error=str(error))
-        else:
-            site = SiteSnapshot(target=address, home=reply.page)
-            if reply.blocked_redirect is not None:
-                blocked = (reply.blocked_redirect,)
+        collected = Collector(client, target, config.max_pages).collect()
+    site = collected.site
     return ScanResult(
         tool_version=version("web-security-audit"),
-        target=address,
+        target=site.target,
         started_at=started_at,
         settings=limits,
-        reached=site.home is not None,
-        blocked_redirects=blocked,
+        max_pages=config.max_pages,
+        reached=isinstance(site.home, Page),
+        pages_visited=tuple(page.url for page in site.pages),
+        blocked_redirects=collected.blocked_redirects,
+        stopped_early=client.stopped,
         findings=tuple(run_checks(site)),
     )

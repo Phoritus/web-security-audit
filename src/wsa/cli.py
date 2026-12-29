@@ -7,6 +7,7 @@ from typing import Annotated, NoReturn
 
 import typer
 
+from wsa.config import Config, ConfigError, load_yaml
 from wsa.scan import scan as run_scan
 from wsa.scope import InvalidTarget, Target
 
@@ -37,6 +38,9 @@ def scan(
     output: Annotated[
         Path | None, typer.Option("--output", "-o", help="Write the JSON result to this file.")
     ] = None,
+    config_file: Annotated[
+        Path | None, typer.Option("--config", help="Read settings from this YAML file.")
+    ] = None,
     ca_file: Annotated[
         Path | None,
         typer.Option(
@@ -49,7 +53,10 @@ def scan(
     """Run a passive audit of a site you own or have permission to test."""
     try:
         target = Target.parse(url)
-    except InvalidTarget as error:
+        config = load_yaml(config_file, Config) if config_file else Config()
+        if config.target is not None and Target.parse(config.target) != target:
+            _refuse(f"The settings file is for another site: {config.target}")
+    except (InvalidTarget, ConfigError) as error:
         _refuse(str(error))
     if not target.is_local:
         _refuse(
@@ -58,7 +65,7 @@ def scan(
         )
 
     try:
-        result = run_scan(target, ca_file=ca_file)
+        result = run_scan(target, config, ca_file=ca_file)
     except ssl.SSLError:
         _refuse("The --ca-file is not a valid PEM certificate.")
     report = result.model_dump_json(indent=2)

@@ -1,0 +1,39 @@
+# Two local demo sites. The ports are open to this computer only.
+name: wsa-demo
+
+x-site: &site
+  image: python:3.14-slim
+  command: ["python", "/site/server.py"]
+  user: "65534:65534"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment:
+    CERTIFICATES: /certificates
+    PYTHONWARNINGS: ignore::DeprecationWarning
+  depends_on:
+    certificates:
+      condition: service_completed_successfully
+
+services:
+  certificates:
+    image: python:3.14-slim
+    command: ["sh", "/create-certificates.sh"]
+    network_mode: none
+    volumes:
+      - ./create-certificates.sh:/create-certificates.sh:ro
+      - ./certificates:/certificates
+
+  vulnerable-site:
+    <<: *site
+    ports: ["127.0.0.1:8443:8443"]
+    volumes:
+      - ./vulnerable-site:/site:ro
+      - ./certificates/vulnerable:/certificates:ro
+
+  fixed-site:
+    <<: *site
+    ports: ["127.0.0.1:8444:8443"]
+    volumes:
+      - ./fixed-site:/site:ro
+      - ./certificates/fixed:/certificates:ro
