@@ -1,4 +1,4 @@
-"""Specification for check_scope, which the project owner writes."""
+"""Specification for check_scope."""
 
 from ipaddress import ip_address
 

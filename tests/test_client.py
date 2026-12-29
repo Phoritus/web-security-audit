@@ -1,4 +1,4 @@
-"""The HTTP client. A scripted scope check stands in for the owner's check_scope."""
+"""The HTTP client. A scripted scope check isolates it from the real rules."""
 
 import socket
 import time

@@ -79,4 +79,17 @@ def check_scope(target: Target, url: httpx.URL, addresses: Sequence[IPAddress]) 
          WRONG_ADDRESS. A local target needs loopback addresses. Any other target
          needs public ones.
     """
-    raise NotImplementedError("The project owner writes this function.")
+    port = effective_port(url)
+    if port is None:
+        return ScopeVerdict.WRONG_SCHEME
+    if url.host != target.host:
+        return ScopeVerdict.WRONG_HOST
+    web_ports = set(DEFAULT_PORTS.values())
+    allowed_ports = web_ports if target.port in web_ports else {target.port}
+    if port not in allowed_ports:
+        return ScopeVerdict.WRONG_PORT
+    # is_global also rejects shared ranges such as 100.64.0.0/10, which is_private misses.
+    acceptable = [a.is_loopback if target.is_local else a.is_global for a in addresses]
+    if not acceptable or not all(acceptable):
+        return ScopeVerdict.WRONG_ADDRESS
+    return ScopeVerdict.IN_SCOPE
