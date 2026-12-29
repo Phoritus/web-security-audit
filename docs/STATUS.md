@@ -1,17 +1,18 @@
 # Status
 
-**Milestone:** M4, real-world round 1.
+**Milestone:** M5, manual checklist.
 
 ## Done
 
 - **M1:** project setup, CI, HDR-01, scope check, JSON output and `wsa scan`
 - **M2:** crawler, all 13 passive checks, settings file and both demo sites
 - **M3:** HTML report and `wsa compare`
-- **M4, first part:** authorisation files, `wsa init` and `wsa evaluate`
+- **M4:** authorisation files, `wsa init`, `wsa evaluate` and Level 1 (`docs/real-world-results.md`). The case study of the owner's live site is still open.
 
 ## Next step
 
-M4: Level 1 testing. It runs in GitHub Actions, so it does not depend on Docker on this computer.
+Merge the manual checklist (branch `feat/checklist`), then M6: ownership verification and ZAP.
+Docker hangs on this computer, so everything that needs Docker is tested in GitHub Actions.
 
 ## Waiting for the owner
 
