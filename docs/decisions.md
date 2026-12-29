@@ -43,3 +43,6 @@
 | 2026-12-29 | After Level 1, CKE-01 and INF-01 report less certain signs as `NEEDS REVIEW`. | They missed real problems on Gitea. A person can judge a likely sign, but only if it is shown. | Claude | Claude |
 | 2026-12-29 | The missed stack trace on Juice Shop stays missed. | Finding it needs a path written for one product, which the brief forbids. | Claude, from the brief's rule | Claude |
 | 2026-12-29 | `admin` is a separate feature in the settings file. | The brief has admin questions but no matching feature, so a blog without an admin area would be asked for no reason. | Claude | Claude |
+| 2026-12-29 | The published token is a hash of a secret, the host and the date. It works for 7 days. | The token is public once it is on the site. Without the secret, a copy of it proves nothing. | Claude | Claude, for the owner to review |
+| 2026-12-29 | An active scan asks the site for the token again just before it starts. | A local file that says "verified" could be edited by hand. | Claude | Claude, for the owner to review |
+| 2026-12-29 | `dnspython` reads the DNS TXT record. | Python has no built-in way to read one. The package is small and needs no others. | Claude | Claude |

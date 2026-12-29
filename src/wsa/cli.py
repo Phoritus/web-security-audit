@@ -1,7 +1,7 @@
 """Command-line entry point."""
 
 import ssl
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from importlib.metadata import version
 from pathlib import Path
@@ -11,9 +11,9 @@ import typer
 import yaml
 from pydantic import ValidationError
 
-from wsa.authorisation import Authorisation, NotAuthorised
+from wsa.authorisation import Authorisation, NotAuthorised, permit
 from wsa.checklist import Answer, ChecklistResult, relevant_questions, to_finding
-from wsa.client import url_for_report
+from wsa.client import ScopedClient, url_for_report
 from wsa.compare import compare as compare_results
 from wsa.config import Config, ConfigError, Features, load_yaml
 from wsa.evaluate import Answers
@@ -24,12 +24,25 @@ from wsa.reporters.text import comparison_as_text, evaluation_as_text
 from wsa.scan import ScanResult
 from wsa.scan import scan as run_scan
 from wsa.scope import InvalidTarget, Target
+from wsa.verification import (
+    VALID_FOR,
+    WELL_KNOWN_PATH,
+    Proof,
+    dns_name,
+    needs_token,
+    require_control,
+)
 
 app = typer.Typer(no_args_is_help=True, help="Audit your own website.")
 
 OutputOption = Annotated[
     Path | None, typer.Option("--output", "-o", help="Write to this file instead of the screen.")
 ]
+
+ProofOption = Annotated[
+    Path, typer.Option("--proof", help="The private file that 'wsa verify' keeps. Do not share it.")
+]
+DEFAULT_PROOF = Path("wsa-proof.json")
 
 
 class ReportFormat(StrEnum):
@@ -155,6 +168,58 @@ def init(
 
 
 @app.command()
+def verify(
+    url: Annotated[str, typer.Argument(help="The site you control.")],
+    auth: Annotated[
+        Path | None,
+        typer.Option(help="The authorisation file. Every site except localhost needs one."),
+    ] = None,
+    proof_file: ProofOption = DEFAULT_PROOF,
+) -> None:
+    """Prove that you control a site. An active scan of a real site needs this."""
+    now = datetime.now(UTC)
+    try:
+        target = Target.parse(url)
+        authorisation = load_yaml(auth, Authorisation) if auth else None
+        if authorisation is not None and not target.is_local:
+            target = permit(authorisation, target, date.today())
+        if not needs_token(target, authorisation):
+            typer.echo(f"{target.host} needs no proof. You can run an active scan now.")
+            return
+    except (InvalidTarget, ConfigError, NotAuthorised) as error:
+        _refuse(str(error))
+
+    proof = _load_proof(proof_file)
+    if proof is None or not proof.is_valid_for(target.host, now):
+        proof = Proof.create(target.host, now)
+        _write(proof.model_dump_json(indent=2), proof_file)
+        typer.echo(_how_to_show(proof, target))
+        return
+    try:
+        with ScopedClient(
+            target, extra_headers=authorisation.required_headers if authorisation else None
+        ) as client:
+            require_control(client, target, authorisation, proof, now)
+    except NotAuthorised as error:
+        typer.echo(f"{error}\n\n{_how_to_show(proof, target)}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(f"You control {target.host}. Keep the token in place until the active scan ends.")
+
+
+def _how_to_show(proof: Proof, target: Target) -> str:
+    address = target.url.copy_with(raw_path=WELL_KNOWN_PATH.encode(), fragment=None)
+    return f"""Put this token on your site:
+
+  {proof.token}
+
+Choose one place:
+  1. A text file at {address}
+  2. A DNS TXT record named {dns_name(target.host)}
+
+Then run 'wsa verify' again. The token works for {VALID_FOR.days} days."""
+
+
+@app.command()
 def checklist(
     url: Annotated[str, typer.Argument(help="The site that the answers are about.")],
     config_file: Annotated[
@@ -277,6 +342,15 @@ def _load_result(path: Path) -> ScanResult:
         return ScanResult.model_validate_json(path.read_bytes())
     except (OSError, ValidationError):
         _refuse(f"{path} is not a result from 'wsa scan'.")
+
+
+def _load_proof(path: Path) -> Proof | None:
+    if not path.exists():
+        return None
+    try:
+        return Proof.model_validate_json(path.read_bytes())
+    except (OSError, ValidationError):
+        _refuse(f"{path} exists, but 'wsa verify' did not create it. Choose another --proof file.")
 
 
 def _add_answers(result: ScanResult, path: Path) -> ScanResult:
