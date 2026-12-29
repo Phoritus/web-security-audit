@@ -1,13 +1,13 @@
 """Checks on security response headers."""
 
 import re
-from ipaddress import ip_address
 
 import httpx
 
 from wsa.checks.references import CRYPTOGRAPHY, INJECTION, MISCONFIGURATION, wstg
 from wsa.models import CheckInfo, Finding, Page, Severity, SiteSnapshot, Status, Unavailable
 from wsa.page_content import meta_content
+from wsa.scope import parse_ip
 
 ONE_YEAR_SECONDS = 31_536_000  # Minimum recommended by WSTG-CONF-06.
 
@@ -87,7 +87,7 @@ def check_hsts(site: SiteSnapshot) -> Finding:
             url=site.home.url,
             evidence="The page was served over HTTP, where browsers ignore HSTS.",
         )
-    if _is_ip_address(url.host):
+    if parse_ip(url.host) is not None:
         return HSTS.finding(
             Status.NOT_APPLICABLE,
             url=site.home.url,
@@ -110,14 +110,6 @@ def check_hsts(site: SiteSnapshot) -> Finding:
 
 def _failed(url: str, evidence: str) -> Finding:
     return HSTS.finding(Status.FAIL, severity=Severity.LOW, url=url, evidence=evidence)
-
-
-def _is_ip_address(host: str) -> bool:
-    try:
-        ip_address(host)
-    except ValueError:
-        return False
-    return True
 
 
 def _max_age(header: str) -> int | None:

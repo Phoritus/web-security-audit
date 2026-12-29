@@ -17,6 +17,7 @@ from wsa.models import Page
 from wsa.scope import IPAddress, ScopeVerdict, Target, check_scope, effective_port
 
 USER_AGENT = f"web-security-audit/{version('web-security-audit')}"
+STANDARD_HEADERS = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
 REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
 
 
@@ -82,6 +83,7 @@ class ScopedClient:
         *,
         limits: Limits | None = None,
         ca_file: Path | None = None,
+        extra_headers: Mapping[str, str] | None = None,
         resolve: Callable[[str], Sequence[IPAddress]] = resolve_host,
     ) -> None:
         self._target = target
@@ -99,7 +101,11 @@ class ScopedClient:
             verify=self.certificates,
             trust_env=False,
             timeout=self._limits.timeout_seconds,
-            headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"},
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept-Encoding": "identity",
+                **(extra_headers or {}),
+            },
         )
 
     def __enter__(self) -> Self:

@@ -1,16 +1,17 @@
 # Status
 
-**Milestone:** M3, report and compare.
+**Milestone:** M4, real-world round 1.
 
 ## Done
 
 - **M1:** project setup, CI, HDR-01, scope check, JSON output and `wsa scan`
 - **M2:** crawler, all 13 passive checks, settings file and both demo sites
 - **M3:** HTML report and `wsa compare`
+- **M4, first part:** authorisation files, `wsa init` and `wsa evaluate`
 
 ## Next step
 
-M4: authorisation files, `wsa init`, `wsa evaluate` and Level 1 testing.
+M4: Level 1 testing. It runs in GitHub Actions, so it does not depend on Docker on this computer.
 
 ## Waiting for the owner
 

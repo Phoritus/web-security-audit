@@ -1,5 +1,6 @@
 """Specification for check_scope."""
 
+from dataclasses import replace
 from ipaddress import ip_address
 
 import httpx
@@ -102,3 +103,20 @@ def test_every_address_must_be_acceptable_and_at_least_one_must_exist(
 ) -> None:
     url = "https://example.com/"
     assert verdict("https://example.com", url, *addresses) is ScopeVerdict.WRONG_ADDRESS
+
+
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        ("10.129.4.7", ScopeVerdict.IN_SCOPE),
+        (PUBLIC, ScopeVerdict.WRONG_ADDRESS),
+        (LOOPBACK, ScopeVerdict.WRONG_ADDRESS),
+        ("169.254.169.254", ScopeVerdict.WRONG_ADDRESS),
+    ],
+)
+def test_a_training_machine_must_stay_on_the_private_network(
+    address: str, expected: ScopeVerdict
+) -> None:
+    target = replace(Target.parse("http://10.129.4.7"), is_training=True)
+    url = httpx.URL("http://10.129.4.7/")
+    assert check_scope(target, url, [ip_address(address)]) is expected

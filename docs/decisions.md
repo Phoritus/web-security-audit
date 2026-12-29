@@ -38,3 +38,5 @@
 | 2026-12-29 | A scan visits 10 pages by default, one address per path. | It takes under a minute and stays gentle. `max_pages` can raise it. | Claude | Claude |
 | 2026-12-29 | `wsa compare` has a fourth group, "Not checked again", for a problem that the second scan could not test. | Unknown is not a pass, so it must not count as fixed. | Claude | Claude |
 | 2026-12-29 | Each check has two titles, one for a safe site and one for a problem. | "Session cookies are protected" under "Problems found" would mislead the reader. | Claude | Claude |
+| 2026-12-29 | `in_scope` accepts only exact host names. Wildcards work only in `out_of_scope`. | A wildcard could match a host that the policy never listed. | Claude, from the brief's rule | Claude |
+| 2026-12-29 | A training target must be a private IP address, not a name. | A name could resolve to a machine outside the training network. | Claude, from the brief's rule | Claude |

@@ -1,18 +1,23 @@
 """Command-line entry point."""
 
 import ssl
+from datetime import date, timedelta
 from enum import StrEnum
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, NoReturn
 
 import typer
+import yaml
 from pydantic import ValidationError
 
+from wsa.authorisation import Authorisation, NotAuthorised
 from wsa.compare import compare as compare_results
 from wsa.config import Config, ConfigError, load_yaml
+from wsa.evaluate import Answers
+from wsa.evaluate import evaluate as evaluate_result
 from wsa.reporters.html import render_html
-from wsa.reporters.text import comparison_as_text
+from wsa.reporters.text import comparison_as_text, evaluation_as_text
 from wsa.scan import ScanResult
 from wsa.scan import scan as run_scan
 from wsa.scope import InvalidTarget, Target
@@ -56,6 +61,10 @@ def main(
 @app.command()
 def scan(
     url: Annotated[str, typer.Argument(help="The site to audit, such as http://localhost:3000.")],
+    auth: Annotated[
+        Path | None,
+        typer.Option(help="The authorisation file. Every site except localhost needs one."),
+    ] = None,
     output: OutputOption = None,
     html: Annotated[
         Path | None, typer.Option(help="Also write a report for people to this HTML file.")
@@ -80,14 +89,19 @@ def scan(
             _refuse(f"The settings file is for another site: {config.target}")
     except (InvalidTarget, ConfigError) as error:
         _refuse(str(error))
-    if not target.is_local:
+    if not target.is_local and auth is None:
         _refuse(
             "Every site except localhost needs an authorisation file. "
-            "This version cannot read one yet, so no request was sent."
+            "If you own this site, create one with 'wsa init' and add --auth authorisation.yaml."
         )
 
     try:
-        result = run_scan(target, config, ca_file=ca_file)
+        authorisation = load_yaml(auth, Authorisation) if auth else None
+        result = run_scan(target, config, authorisation=authorisation, ca_file=ca_file)
+    except ConfigError as error:
+        _refuse(str(error))
+    except NotAuthorised as error:
+        _refuse(f"No request was sent. {error}")
     except ssl.SSLError:
         _refuse("The --ca-file is not a valid PEM certificate.")
     if html is not None:
@@ -97,6 +111,44 @@ def scan(
     if not result.reached:
         typer.echo("The site could not be reached, so nothing was tested.", err=True)
         raise typer.Exit(1)
+
+
+@app.command()
+def init(
+    output: Annotated[
+        Path, typer.Option("--output", "-o", help="Where to save the authorisation file.")
+    ] = Path("authorisation.yaml"),
+) -> None:
+    """Create an authorisation file for a site that you own."""
+    try:
+        target = Target.parse(typer.prompt("Address of your site, such as https://example.com"))
+    except InvalidTarget as error:
+        _refuse(str(error))
+    if target.is_local:
+        typer.echo("A site on this computer needs no authorisation file.")
+        return
+    if not typer.confirm(f"Do you own {target.host}, and may you test it?"):
+        _refuse("Get written permission from the owner first. No file was created.")
+    days = typer.prompt("For how many days is this valid?", default=90, type=int)
+
+    today = date.today()
+    fields = {
+        "type": "own_site",
+        "policy_read_on": today,
+        "expires_on": today + timedelta(days=max(days, 0)),
+        "in_scope": [target.host],
+        "out_of_scope": [],
+        "automated_tools_allowed": True,
+        "requests_per_second": 1,
+        "publication": "ask_first",
+    }
+    try:
+        with output.open("x", encoding="utf-8") as file:
+            file.write(yaml.safe_dump(fields, sort_keys=False))
+    except FileExistsError:
+        _refuse(f"{output} exists already. Choose another name with --output.")
+    typer.echo(f"Created {output}. This records your statement. It does not prove ownership.")
+    typer.echo(f"Next: wsa scan {target.url} --auth {output} --html report.html")
 
 
 @app.command()
@@ -130,6 +182,21 @@ def compare(
             _write(changes.model_dump_json(indent=2), output)
         case CompareFormat.HTML:
             _write(render_html(after_result, changes), output)
+
+
+@app.command()
+def evaluate(
+    results: Annotated[Path, typer.Argument(help="A JSON result from 'wsa scan'.")],
+    expected: Annotated[
+        Path, typer.Option(help="A YAML list of known problems, written before the scan.")
+    ],
+) -> None:
+    """Measure a scan against a list of known problems."""
+    try:
+        answers = load_yaml(expected, Answers)
+    except ConfigError as error:
+        _refuse(str(error))
+    typer.echo(evaluation_as_text(evaluate_result(_load_result(results), answers)))
 
 
 def _load_result(path: Path) -> ScanResult:

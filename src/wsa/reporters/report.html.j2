@@ -180,6 +180,10 @@ summary { cursor: pointer; font-weight: 600; }
 <section id="scan">
   <h2>About this scan</h2>
   <p>web-security-audit {{ result.tool_version }} read {{ result.pages_visited | length }} pages (limit {{ result.max_pages }}) at up to {{ "%g" | format(result.settings.requests_per_second) }} requests per second.</p>
+  <p>Permission: {{ result.permission }}.</p>
+  {% if result.publication and result.publication != "allowed" %}
+  <p class="notice">{{ "Do not publish this report." if result.publication == "never" else "Ask the site owner before you publish this report." }}</p>
+  {% endif %}
   {% if result.settings.exclude_paths %}
   <p>These paths were skipped on request: {{ result.settings.exclude_paths | join(", ") }}</p>
   {% endif %}
