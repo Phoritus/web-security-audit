@@ -23,6 +23,7 @@ WEAK_TLS = wstg("13-Weak_Cryptography/01-Weak_Transport_Layer_Security")
 HTTPS_REDIRECT = CheckInfo(
     id="TLS-01",
     title="HTTPS is available and HTTP redirects to it",
+    problem="The site can be used without HTTPS",
     why_it_matters=(
         "Plain HTTP can be read and changed by anyone on the same network, "
         "including passwords and page content."
@@ -42,6 +43,7 @@ HTTPS_REDIRECT = CheckInfo(
 CERTIFICATE = CheckInfo(
     id="TLS-02",
     title="The certificate is valid and not close to expiry",
+    problem="The certificate is invalid or about to expire",
     why_it_matters=(
         "Browsers block a site whose certificate is expired or wrong. "
         "Visitors who click past the warning lose the protection of HTTPS."
@@ -53,6 +55,7 @@ CERTIFICATE = CheckInfo(
 OLD_TLS = CheckInfo(
     id="TLS-03",
     title="Old TLS versions are not accepted",
+    problem="Old, unsafe TLS versions are accepted",
     why_it_matters=(
         "TLS 1.0 and 1.1 use outdated cryptography and were retired in 2021. "
         "Accepting them can also break rules such as PCI DSS."

@@ -14,6 +14,7 @@ ONE_YEAR_SECONDS = 31_536_000  # Minimum recommended by WSTG-CONF-06.
 HSTS = CheckInfo(
     id="HDR-01",
     title="Browsers are told to always use HTTPS (HSTS)",
+    problem="Browsers are not told to always use HTTPS (HSTS)",
     why_it_matters=(
         "Without HSTS, a visit that starts over HTTP can be intercepted on an untrusted network, "
         "such as public Wi-Fi, before the site redirects to HTTPS."
@@ -35,6 +36,7 @@ HSTS = CheckInfo(
 CONTENT_SECURITY_POLICY = CheckInfo(
     id="HDR-02",
     title="A Content Security Policy limits which scripts can run",
+    problem="No effective policy limits which scripts can run (CSP)",
     why_it_matters=(
         "If an attacker manages to insert a script into a page, a good policy stops the browser "
         "from running it. It is a second line of defence, not a hole by itself."
@@ -53,6 +55,7 @@ CONTENT_SECURITY_POLICY = CheckInfo(
 PROTECTION_HEADERS = CheckInfo(
     id="HDR-03",
     title="Clickjacking, content type and referrer protections are set",
+    problem="Browser protections are missing",
     why_it_matters=(
         "Without them, another site can show your pages in a hidden frame and trick visitors into "
         "clicking, a browser can treat an upload as a script, or full page addresses can leak."

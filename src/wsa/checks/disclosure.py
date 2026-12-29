@@ -9,6 +9,7 @@ from wsa.page_content import meta_content, parse
 SOFTWARE_VERSIONS = CheckInfo(
     id="INF-01",
     title="Responses do not reveal exact software versions",
+    problem="Responses reveal exact software versions",
     why_it_matters=(
         "An exact version tells an attacker which known problems to try first. "
         "Hiding it is a small step. Keeping the software updated matters more."
@@ -23,6 +24,7 @@ SOFTWARE_VERSIONS = CheckInfo(
 ERROR_DETAILS = CheckInfo(
     id="INF-02",
     title="Error pages do not show stack traces or internal paths",
+    problem="Error pages show internal details",
     why_it_matters=(
         "Error details show attackers how the code is built and where files are stored. "
         "They sometimes include passwords or personal data."
@@ -106,6 +108,4 @@ def check_error_details(site: SiteSnapshot) -> Finding:
 def _internal_details(page: Page) -> list[str]:
     """Name each kind of detail, without copying the text, which may hold secrets."""
     text = parse(page).get_text()
-    return [
-        f"The page shows a {name}." for name, look in INTERNAL_DETAILS.items() if look.search(text)
-    ]
+    return [f"Shown: {name}." for name, look in INTERNAL_DETAILS.items() if look.search(text)]

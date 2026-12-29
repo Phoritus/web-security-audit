@@ -1,0 +1,196 @@
+{% macro finding_details(finding) %}
+<article class="finding {{ finding.severity | lower }}" id="{{ finding.id }}">
+  <p class="severity">{{ finding.severity | capitalize }}</p>
+  <div>
+    <h3>{{ finding.title }}</h3>
+    <p class="where">{{ finding.id }} at {{ finding.url }}, {{ finding.confidence | lower }} confidence</p>
+    <pre>{{ finding.evidence }}</pre>
+    <dl>
+      <dt>Why it matters</dt><dd>{{ finding.why_it_matters }}</dd>
+      <dt>How to fix it</dt><dd>{{ finding.how_to_fix }}</dd>
+      <dt>How to check the fix</dt><dd>{{ finding.how_to_retest }}</dd>
+      <dt>Read more</dt>
+      <dd>
+        {% for link in finding.reference %}
+        {% if link.startswith("https://") %}<a href="{{ link }}" rel="noreferrer">{{ link }}</a>{% else %}{{ link }}{% endif %}{% if not loop.last %}<br>{% endif %}
+
+        {% endfor %}
+      </dd>
+    </dl>
+  </div>
+</article>
+{% endmacro %}
+{% macro short_list(findings) %}
+<ul class="short">
+  {% for finding in findings %}
+  <li><strong>{{ finding.title }}</strong> <span class="where">{{ finding.id }}</span><br>{{ finding.evidence }}</li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% macro change_group(heading, items, empty) %}
+<h3>{{ heading }} ({{ items | length }})</h3>
+{% if items %}
+<ul class="short">
+  {% for change in items %}
+  <li><strong>{{ change.title }}</strong> <span class="where">{{ change.check }}</span>{% if change.before and change.after and change.before.evidence != change.after.evidence %}<br>Before: {{ change.before.evidence }}<br>After: {{ change.after.evidence }}{% endif %}</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>{{ empty }}</p>
+{% endif %}
+{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Security report for {{ result.target }}</title>
+<style>
+:root {
+  --ink: #17242b; --quiet: #51626b; --paper: #ffffff; --tint: #e9f0f1; --line: #c3d0d3;
+  --serious: #a3182b; --medium: #8a4b00; --low: #1d5a80; --good: #17633f;
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; padding: 2.5rem 1.25rem 4rem; max-width: 58rem; color: var(--ink);
+  background: var(--paper); font: 1.0625rem/1.55 Seravek, "Gill Sans Nova", Ubuntu, Calibri,
+  "DejaVu Sans", source-sans-pro, sans-serif; }
+h1 { margin: 0; font-size: 2.1rem; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+h2 { margin: 3rem 0 .75rem; font-size: 1.5rem; font-weight: 600; }
+h3 { margin: 0; font-size: 1.15rem; line-height: 1.35; font-weight: 600; }
+p { margin: .4rem 0; max-width: 42rem; }
+a { color: var(--low); overflow-wrap: anywhere; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--low); outline-offset: 2px; }
+.verdict { margin: .75rem 0 0; font-size: 1.3rem; line-height: 1.45; }
+.notice { padding: .75rem 1rem; border-left: 5px solid var(--medium); background: var(--tint); }
+.where { color: var(--quiet); font-size: .95rem; overflow-wrap: anywhere; }
+#fix-first { margin-top: 2rem; padding: 1.5rem 1.75rem; background: var(--tint); }
+#fix-first h2 { margin-top: 0; }
+#fix-first ol { margin: 0; padding-left: 1.6rem; }
+#fix-first li { margin-top: 1rem; padding-left: .4rem; }
+#fix-first li::marker { font-size: 1.35rem; font-weight: 600; }
+.finding { display: grid; grid-template-columns: 6rem 1fr; gap: 0 1.25rem; padding: 1.5rem 0;
+  border-top: 1px solid var(--line); }
+.severity { margin: 0; font-weight: 600; font-size: 1.15rem; line-height: 1.35; }
+.critical .severity, .high .severity { color: var(--serious); }
+.medium .severity { color: var(--medium); }
+.low .severity { color: var(--low); }
+.info .severity { color: var(--quiet); }
+pre { margin: .75rem 0; padding: .7rem .9rem; background: var(--tint); font: .92rem/1.5 ui-monospace,
+  "Cascadia Mono", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+dl { margin: 0; }
+dt { margin-top: .7rem; font-weight: 600; }
+dd { margin: 0; max-width: 42rem; }
+#changes h3 { margin-top: 1.5rem; }
+.short { margin: .5rem 0 1.5rem; padding-left: 1.2rem; }
+.short li { margin-top: .6rem; white-space: pre-line; overflow-wrap: anywhere; }
+summary { cursor: pointer; font-weight: 600; }
+.reminder { margin-top: 3rem; padding-top: 1rem; border-top: 3px solid var(--ink); }
+@media (max-width: 40rem) { .finding { grid-template-columns: 1fr; } #fix-first { padding: 1.25rem; } }
+@media print { body { padding: 0; max-width: none; } .finding { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Security report for {{ result.target }}</h1>
+  <p class="verdict">
+    {% if not result.reached %}
+    The site could not be reached, so most checks did not run.
+    {% elif FAIL %}
+    {{ FAIL | length }} {{ "problem was" if FAIL | length == 1 else "problems were" }} found.
+    {% else %}
+    No confirmed problems were found.
+    {% endif %}
+    {% if NEEDS_REVIEW %}{{ NEEDS_REVIEW | length }} more {{ "needs" if NEEDS_REVIEW | length == 1 else "need" }} a person to check.{% endif %}
+
+    {% if NOT_TESTED %}{{ NOT_TESTED | length }} could not be tested.{% endif %}
+
+  </p>
+  <p class="where">{{ result.started_at.strftime("%d %B %Y, %H:%M") }} UTC, {{ result.scan_type }} scan</p>
+  {% if result.stopped_early %}
+  <p class="notice">The scan stopped early. {{ result.stopped_early }} The results are incomplete.</p>
+  {% endif %}
+</header>
+
+{% if fix_first %}
+<section id="fix-first">
+  <h2>Fix these first</h2>
+  <ol>
+    {% for finding in fix_first %}
+    <li><h3><a href="#{{ finding.id }}">{{ finding.title }}</a></h3><p>{{ finding.how_to_fix }}</p></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% if changes %}
+<section id="changes">
+  <h2>What changed since the last scan</h2>
+  {% for warning in changes.warnings %}
+  <p class="notice">{{ warning }}</p>
+  {% endfor %}
+  {{ change_group("Fixed", changes.fixed, "Nothing was fixed.") }}
+  {{ change_group("New", changes.new, "No new problems.") }}
+  {{ change_group("Still open", changes.still_open, "Nothing is still open.") }}
+  {% if changes.not_confirmed %}
+  {{ change_group("Not checked again", changes.not_confirmed, "") }}
+  {% endif %}
+</section>
+{% endif %}
+
+<section id="problems">
+  <h2>Problems found</h2>
+  {% for finding in FAIL %}
+  {{ finding_details(finding) }}
+  {% else %}
+  <p>None of the checks that ran found a confirmed problem.</p>
+  {% endfor %}
+</section>
+
+{% if NEEDS_REVIEW %}
+<section id="needs-review">
+  <h2>Needs a person to check</h2>
+  <p>The tool saw a sign of a problem but cannot tell whether it is real.</p>
+  {% for finding in NEEDS_REVIEW %}
+  {{ finding_details(finding) }}
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if NOT_TESTED %}
+<section id="not-tested">
+  <h2>Not tested</h2>
+  <p>These are unknown. They are not passes.</p>
+  {{ short_list(NOT_TESTED) }}
+</section>
+{% endif %}
+
+{% if PASS or NOT_APPLICABLE %}
+<section id="passed">
+  <h2>Passed or not needed</h2>
+  {% if PASS %}
+  <details><summary>{{ PASS | length }} passed</summary>{{ short_list(PASS) }}</details>
+  {% endif %}
+  {% if NOT_APPLICABLE %}
+  <details><summary>{{ NOT_APPLICABLE | length }} did not apply to this site</summary>{{ short_list(NOT_APPLICABLE) }}</details>
+  {% endif %}
+</section>
+{% endif %}
+
+<section id="scan">
+  <h2>About this scan</h2>
+  <p>web-security-audit {{ result.tool_version }} read {{ result.pages_visited | length }} pages (limit {{ result.max_pages }}) at up to {{ "%g" | format(result.settings.requests_per_second) }} requests per second.</p>
+  {% if result.settings.exclude_paths %}
+  <p>These paths were skipped on request: {{ result.settings.exclude_paths | join(", ") }}</p>
+  {% endif %}
+  {% if result.blocked_redirects %}
+  <p>These redirects led out of scope and were not followed: {{ result.blocked_redirects | join(", ") }}</p>
+  {% endif %}
+  <details><summary>Pages read</summary>
+    <ul class="short">{% for page in result.pages_visited %}<li>{{ page }}</li>{% endfor %}</ul>
+  </details>
+</section>
+
+<p class="reminder">A clean report does not prove that a site is secure. Automatic checks cannot judge things such as access rules, payments or backups.</p>
+</body>
+</html>

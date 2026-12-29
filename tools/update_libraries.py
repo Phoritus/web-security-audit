@@ -37,18 +37,20 @@ def main(source: str) -> None:
         problems = []
         for item in entry["vulnerabilities"]:
             identifiers = item.get("identifiers", {})
+            summary = identifiers.get("summary", "known problem without an ID")
             problems.append(
                 {
                     "at_or_above": item.get("atOrAbove"),
                     "below": item["below"],
                     "excludes": item.get("excludes", []),
                     "severity": item["severity"].upper(),
-                    "ids": identifiers.get("CVE") or [identifiers.get("githubID") or "no CVE"],
-                    "summary": identifiers.get("summary", ""),
+                    "ids": identifiers.get("CVE") or [identifiers.get("githubID") or summary],
                 }
             )
         libraries.append({"name": name, **patterns, "vulnerabilities": problems})
-    OUTPUT.write_text(json.dumps(libraries, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    OUTPUT.write_text(
+        json.dumps(libraries, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
     print(f"{len(libraries)} libraries written to {OUTPUT}")
 
 

@@ -8,6 +8,7 @@ from wsa.models import CheckInfo, Finding, Severity, SiteSnapshot, Status, Unava
 SESSION_COOKIES = CheckInfo(
     id="CKE-01",
     title="Session cookies are protected",
+    problem="Session cookies are not fully protected",
     why_it_matters=(
         "A session cookie is the key to a logged-in account. Without these settings it can travel "
         "over plain HTTP (Secure), be read by an inserted script (HttpOnly) or be sent along with "

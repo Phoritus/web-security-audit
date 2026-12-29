@@ -1,15 +1,16 @@
 # Status
 
-**Milestone:** M2, passive audit.
+**Milestone:** M3, report and compare.
 
 ## Done
 
 - **M1:** project setup, CI, HDR-01, scope check, JSON output and `wsa scan`
 - **M2:** crawler, all 13 passive checks, settings file and both demo sites
+- **M3:** HTML report and `wsa compare`
 
 ## Next step
 
-M3: HTML report and `wsa compare`.
+M4: authorisation files, `wsa init`, `wsa evaluate` and Level 1 testing.
 
 ## Waiting for the owner
 

@@ -120,6 +120,8 @@ class CheckInfo(Frozen):
 
     id: str
     title: str
+    problem: str
+    """The title when the check finds something."""
     why_it_matters: str
     how_to_fix: str
     how_to_retest: str
@@ -134,8 +136,14 @@ class CheckInfo(Frozen):
         severity: Severity = Severity.INFO,
         confidence: Confidence = Confidence.HIGH,
     ) -> Finding:
+        found = status in {Status.FAIL, Status.NEEDS_REVIEW}
         return Finding(
-            **self.model_dump(),
+            id=self.id,
+            title=self.problem if found else self.title,
+            why_it_matters=self.why_it_matters,
+            how_to_fix=self.how_to_fix,
+            how_to_retest=self.how_to_retest,
+            reference=self.reference,
             status=status,
             severity=severity,
             confidence=confidence,
