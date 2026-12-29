@@ -1,0 +1,19 @@
+# Vulnerable practice targets. The ports are open to this computer only.
+name: wsa-level-1
+
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:v20.5.0
+    ports: ["127.0.0.1:3000:3000"]
+
+  drupal:
+    image: drupal:7.57-apache
+    ports: ["127.0.0.1:3001:80"]
+    volumes:
+      - ./drupal/install.php:/install-site.php:ro
+
+  gitea:
+    image: gitea/gitea:1.4.0
+    ports: ["127.0.0.1:3002:3000"]
+    volumes:
+      - ./gitea/app.ini:/data/gitea/conf/app.ini

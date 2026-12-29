@@ -1,0 +1,24 @@
+#!/bin/sh
+# Starts the Level 1 targets, scans them and compares each result with its answer key.
+set -eu
+cd "$(dirname "$0")"
+output=${1:-../results}
+mkdir -p "$output"
+
+docker compose up --detach --quiet-pull
+for port in 3000 3001 3002; do
+    curl --silent --output /dev/null --retry 60 --retry-delay 1 --retry-all-errors \
+        "http://localhost:$port/"
+done
+docker compose exec -T drupal sh -c \
+    'cp sites/default/default.settings.php sites/default/settings.php && chown -R www-data sites'
+docker compose exec -T --user www-data drupal php /install-site.php
+
+echo "juice-shop 3000
+drupal 3001
+gitea 3002" | while read -r name port; do
+    wsa scan "http://localhost:$port" -o "$output/$name.json"
+    echo "== $name"
+    wsa evaluate "$output/$name.json" --expected "$name/answers.yaml" |
+        tee "$output/$name.txt"
+done

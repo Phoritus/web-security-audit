@@ -3,7 +3,16 @@
 import re
 
 from wsa.checks.references import ERROR_HANDLING, MISCONFIGURATION, wstg
-from wsa.models import CheckInfo, Finding, Page, Severity, SiteSnapshot, Status, Unavailable
+from wsa.models import (
+    CheckInfo,
+    Confidence,
+    Finding,
+    Page,
+    Severity,
+    SiteSnapshot,
+    Status,
+    Unavailable,
+)
 from wsa.page_content import meta_content, parse
 
 SOFTWARE_VERSIONS = CheckInfo(
@@ -46,6 +55,9 @@ VERSION_HEADERS = (
     "X-Generator",
 )
 VERSION_NUMBER = re.compile(r"\d+\.\d+")
+FOOTER_VERSION = re.compile(
+    r"(?:version:?|powered by [\w ]{1,30}?) v?\d+\.\d+[\w.-]*", re.IGNORECASE
+)
 INTERNAL_DETAILS = {
     "Python stack trace": re.compile(r"Traceback \(most recent call last\)"),
     "Node.js stack trace": re.compile(r"\bat .{1,200}?:\d+:\d+\)?"),
@@ -79,6 +91,21 @@ def check_software_versions(site: SiteSnapshot) -> Finding:
             url=next(iter(shown.values())),
             evidence="\n".join(shown),
             severity=Severity.LOW,
+        )
+    in_footer = {
+        " ".join(found[0].split()): page.url
+        for page in site.responses
+        if page.is_html
+        for footer in parse(page).find_all("footer")
+        if (found := FOOTER_VERSION.search(" ".join(footer.get_text(" ").split())))
+    }
+    if in_footer:
+        return SOFTWARE_VERSIONS.finding(
+            Status.NEEDS_REVIEW,
+            url=next(iter(in_footer.values())),
+            evidence="\n".join(f"Page footer: {text}" for text in in_footer),
+            severity=Severity.LOW,
+            confidence=Confidence.MEDIUM,
         )
     return SOFTWARE_VERSIONS.finding(
         Status.PASS, url=site.target, evidence=f"No version in {len(site.responses)} responses."

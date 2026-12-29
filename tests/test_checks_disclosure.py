@@ -97,3 +97,17 @@ def test_inf_01_does_not_depend_on_the_page_type() -> None:
         url="https://example.com/a.js", status_code=200, headers=(("Server", "nginx/1.25.3"),)
     )
     assert check_software_versions(site(responses=(page(), script))).status is Status.FAIL
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        # Found on Gitea 1.4.0.
+        ("<footer>© Gitea Version: 1.4.0 Page: 3ms</footer>", Status.NEEDS_REVIEW),
+        ("<footer>Powered by phpBB 3.0.11</footer>", Status.NEEDS_REVIEW),
+        ("<footer>© 2026 Shop. Open 9.30 to 17.00</footer>", Status.PASS),
+        ("<p>We released version 2.0 of our app</p>", Status.PASS),
+    ],
+)
+def test_inf_01_asks_for_review_of_a_version_in_the_footer(body: str, expected: Status) -> None:
+    assert check_software_versions(site(page(body))).status is expected

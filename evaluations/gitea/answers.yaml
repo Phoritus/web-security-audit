@@ -1,0 +1,30 @@
+# Written before the first scan, from the source code at tag v1.4.0 and published advisories.
+target: Gitea 1.4.0 from March 2018 (Go)
+problems:
+  - check: LIB-01
+    what: jQuery 1.11.3 has known vulnerabilities
+    evidence: jquery 1.11.3
+    source: public/vendor/librejs.html
+  - check: HDR-02
+    what: No Content Security Policy
+    evidence: no Content-Security-Policy
+    source: modules/context/context.go sets only X-Frame-Options
+  - check: HDR-03
+    what: X-Content-Type-Options is missing
+    evidence: Content type
+    source: modules/context/context.go sets only X-Frame-Options
+  - check: CKE-01
+    what: The session cookie i_like_gitea has no SameSite value
+    evidence: i_like_gitea
+    source: go-macaron/session/session.go sets HttpOnly, but not SameSite
+  - check: INF-01
+    what: The page footer shows the exact Gitea version
+    source: templates/base/footer.tmpl, on by default
+  - what: Remote code execution, CVE-2018-18926
+    source: https://nvd.nist.gov/vuln/detail/CVE-2018-18926
+  - what: Two-factor login can be skipped, CVE-2019-11576
+    source: https://nvd.nist.gov/vuln/detail/CVE-2019-11576
+  - what: The server can be made to send requests, CVE-2018-15192
+    source: https://nvd.nist.gov/vuln/detail/CVE-2018-15192
+  - what: Files can be deleted, CVE-2019-1000002
+    source: https://nvd.nist.gov/vuln/detail/CVE-2019-1000002

@@ -95,3 +95,15 @@ def test_survives_strange_html(site: LocalSite) -> None:
     )
 
     assert isinstance(collect(site).site.home, Page)
+
+
+@pytest.mark.parametrize("max_pages", [1, 10])
+def test_reads_a_script_that_a_page_also_links_to(site: LocalSite, max_pages: int) -> None:
+    """Found on Gitea 1.4.0, whose licence page links to every script."""
+    site.respond("/", body=b"<a href='/app.js'>source</a><script src='/app.js'></script>")
+    site.respond("/app.js", body=b"let a = 1", content_type="text/javascript")
+
+    collected = collect(site, max_pages=max_pages)
+
+    assert [script.body for script in collected.site.scripts] == ["let a = 1"]
+    assert site.requests.count("/app.js") == 1

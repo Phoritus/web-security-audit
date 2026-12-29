@@ -1,0 +1,27 @@
+# Written before the first scan, from the source code at tag 7.57 and published advisories.
+target: Drupal 7.57 from March 2018 (PHP)
+problems:
+  - check: LIB-01
+    what: jQuery 1.4.4 has known vulnerabilities
+    evidence: jquery 1.4.4
+    source: misc/jquery.js
+  - check: HDR-02
+    what: No Content Security Policy
+    evidence: no Content-Security-Policy
+    source: includes/bootstrap.inc and includes/common.inc never set one
+  - check: INF-01
+    what: The PHP version is shown
+    evidence: "X-Powered-By: PHP/"
+    source: PHP default setting expose_php=On, kept by the official image
+  - check: INF-01
+    what: The Apache version is shown
+    evidence: "Server: Apache/"
+    source: Debian default setting ServerTokens OS, kept by the official image
+  - what: Remote code execution, CVE-2018-7600
+    source: https://nvd.nist.gov/vuln/detail/CVE-2018-7600
+  - what: Remote code execution, CVE-2018-7602
+    source: https://nvd.nist.gov/vuln/detail/CVE-2018-7602
+  - what: Cross-site scripting through uploaded files, CVE-2019-6341
+    source: https://nvd.nist.gov/vuln/detail/CVE-2019-6341
+  - what: Cross-site request forgery, CVE-2020-13663
+    source: https://nvd.nist.gov/vuln/detail/CVE-2020-13663

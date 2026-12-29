@@ -40,3 +40,5 @@
 | 2026-12-29 | Each check has two titles, one for a safe site and one for a problem. | "Session cookies are protected" under "Problems found" would mislead the reader. | Claude | Claude |
 | 2026-12-29 | `in_scope` accepts only exact host names. Wildcards work only in `out_of_scope`. | A wildcard could match a host that the policy never listed. | Claude, from the brief's rule | Claude |
 | 2026-12-29 | A training target must be a private IP address, not a name. | A name could resolve to a machine outside the training network. | Claude, from the brief's rule | Claude |
+| 2026-12-29 | After Level 1, CKE-01 and INF-01 report less certain signs as `NEEDS REVIEW`. | They missed real problems on Gitea. A person can judge a likely sign, but only if it is shown. | Claude | Claude |
+| 2026-12-29 | The missed stack trace on Juice Shop stays missed. | Finding it needs a path written for one product, which the brief forbids. | Claude, from the brief's rule | Claude |

@@ -82,3 +82,20 @@ def test_cke_01_is_not_tested_when_the_site_was_unreachable() -> None:
 
     assert finding.status is Status.NOT_TESTED
     assert "timed out" in finding.evidence
+
+
+@pytest.mark.parametrize(
+    ("cookie", "expected"),
+    [
+        # Found on Gitea 1.4.0: the name says nothing, but the rest looks like a session.
+        ("i_like_gitea=4f1c2a9b77d0e3c5; Path=/; HttpOnly", Status.NEEDS_REVIEW),
+        ("i_like_gitea=4f1c2a9b77d0e3c5; Secure; HttpOnly; SameSite=Lax", Status.NOT_TESTED),
+        ("_ga=GA1.2.1234567890.1234567890; Path=/", Status.NOT_TESTED),
+        ("lang=en-US; Path=/; HttpOnly", Status.NOT_TESTED),
+        ("_csrf=4f1c2a9b77d0e3c5; Path=/; HttpOnly", Status.NOT_TESTED),
+    ],
+)
+def test_cke_01_asks_for_review_of_a_cookie_that_behaves_like_a_session(
+    cookie: str, expected: Status
+) -> None:
+    assert check_session_cookies(with_cookies(cookie)).status is expected
