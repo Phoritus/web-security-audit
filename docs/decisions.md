@@ -9,7 +9,7 @@
 | All other checks, the crawler, the demo sites and their tests | Claude |
 | HTTP client, `wsa scan`, `Target` and the tests for `check_scope` | Claude |
 | Reports, compare, evaluate, checklist, verification, gateway and ZAP | Claude |
-| Documentation | Claude, except the README section "What I built and what I learned" |
+| Documentation | Claude |
 | Choice of Level 1 targets and their answer lists | Claude |
 | `check_scope` | Claude (first reserved for the owner, see 2026-12-29) |
 | CKE-01 | Claude (first reserved for the owner, see 2026-12-29) |
@@ -58,3 +58,7 @@
 | 2026-12-29 | `evaluate` says "Not in the answer list" instead of "False alarms". | Several unlisted alerts could be real problems that the list lacks. Only a person can tell. | Claude | Claude, for the owner to review |
 | 2026-12-29 | If any ZAP job fails, the active scan is `NOT TESTED`, even when ZAP writes a report. | One round looked complete although the browser crawl had never started. | Claude, from the brief's rule | Claude |
 | 2026-12-29 | The release is `v1.0.0-rc.1`, not `v1.0.0`. | The brief puts tests on real sites before the release, and those need the owner. | Claude | Claude, for the owner to review |
+| 2026-12-29 | Claude does the work that was waiting for the owner, where it can: the ZAP alerts, the README section and the open decisions. | The owner asked for it. "For the owner to review" above now means that Claude decided and the owner has not reviewed it. | Owner | Owner |
+| 2026-12-29 | The README says "How this was built" instead of "What I built and what I learned". | Claude cannot say what the owner learned. The owner can add that later. | Claude | Claude |
+| 2026-12-29 | Active Level 1 scans may run for 60 minutes. | Gitea needs about 50. Drupal did not finish even then, so its active scan stays `NOT TESTED`. | Claude | Claude |
+| 2026-12-29 | The release is `v1.0.0`, before any test on a real site. | The owner wants a complete version. The README says that no real site was tested. | Claude | Claude, from the owner's request |

@@ -156,11 +156,12 @@ The tool was measured on three applications with known problems. The expected an
 | Gitea 1.4.0 | Go | 5 | 0 | 0 | 4 |
 | **Total** | | **11** | **1** | **0** | **13** |
 
-These numbers come from the second round. The first round found 8 and missed 4, and three checks were improved because of it.
+The first round found 8 and missed 4, and three checks were improved because of it. The same applications were then measured again.
 "Out of reach" counts known problems that a passive scan cannot see, such as SQL injection. They are the most serious ones.
 
 An active scan of Juice Shop found one more, the SQL injection in the product search, and missed four others that ZAP has rules for.
-Active scans also reported 13 things that were not in the answer lists. Nobody has checked those by hand yet.
+Active scans also reported 15 things that were not in the answer lists. Claude repeated each by hand: 4 were real problems,
+6 were true but with little risk, and 5 were false alarms. The scan of Drupal did not finish in 60 minutes.
 
 [docs/real-world-results.md](docs/real-world-results.md) has the method and its limits. Real websites have not been tested yet.
 
@@ -183,6 +184,13 @@ uv run mypy
 [docs/how-it-works.md](docs/how-it-works.md) explains the whole project, and [docs/decisions.md](docs/decisions.md) records each
 decision and who made it. LIB-01 uses data from [RetireJS](https://retirejs.github.io/retire.js/), under the Apache 2.0 licence.
 
-## What I built and what I learned
+## How this was built
 
-_The owner writes this section._
+The repository owner wrote the brief, set the safety rules and approved the plan. Claude, an AI assistant, wrote the code, the tests
+and the documentation, and ran the measurements. [docs/decisions.md](docs/decisions.md) records who decided what.
+
+Three lessons from the measurements:
+
+- **A tool must say what it could not do.** One active scan looked complete although its browser crawl had never started.
+- **Check the test target too.** The practice Drupal site was only partly installed for several rounds, and nothing reported it.
+- **A scanner alert is a question.** Of the 15 alerts checked by hand, 5 were false alarms, including one "SQL injection".

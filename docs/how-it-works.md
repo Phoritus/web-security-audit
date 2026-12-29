@@ -139,6 +139,7 @@ Each step was one pull request. To see an earlier version, open the closed pull 
 | 9 | Ownership verification with `wsa verify` |
 | 10 | The active scan with OWASP ZAP |
 | 11 | README, documentation and the sample report |
+| 12 | Corrected Drupal measurements, 15 ZAP alerts checked by hand, and version 1.0.0 |
 
 Each step followed the same loop:
 
