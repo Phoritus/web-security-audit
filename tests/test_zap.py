@@ -11,7 +11,7 @@ import pytest
 
 from tests.builders import finding
 from tests.conftest import LocalSite, StartSite
-from wsa.client import Limits, ScopedClient
+from wsa.client import USER_AGENT, Limits, ScopedClient
 from wsa.integrations import zap
 from wsa.integrations.zap import (
     ActiveScanFailed,
@@ -97,7 +97,6 @@ def test_the_plan_sends_everything_through_the_gateway() -> None:
     assert plan["env"]["contexts"][0]["urls"] == ["https://example.com/"]
     jobs = {job["type"]: job for job in plan["jobs"]}
     assert jobs["activeScan"]["parameters"]["maxScanDurationInMins"] == 7
-    assert jobs["replacer"]["rules"][0]["matchString"] == "X-Researcher"
     assert jobs["report"]["parameters"]["template"] == "traditional-json"
 
 
@@ -105,6 +104,26 @@ def test_the_plan_also_crawls_with_a_browser_before_the_attack() -> None:
     jobs = [job["type"] for job in json.loads(json.dumps(plan_for()))["jobs"]]
 
     assert jobs.index("spider") < jobs.index("spiderAjax") < jobs.index("activeScan")
+
+
+@pytest.mark.parametrize("url", ["http://localhost:3000", "http://localhost:3000/shop"])
+def test_the_crawl_starts_inside_the_context(url: str) -> None:
+    plan = json.loads(json.dumps(plan_for(url)))
+    root = plan["env"]["contexts"][0]["urls"][0]
+    starts = [job["parameters"]["url"] for job in plan["jobs"] if "spider" in job["type"]]
+
+    assert len(starts) == 2
+    assert all(start.startswith(root) for start in starts)
+
+
+def test_the_plan_names_the_tool_inside_https_too() -> None:
+    plan = json.loads(json.dumps(plan_for()))
+    rules = next(job["rules"] for job in plan["jobs"] if job["type"] == "replacer")
+
+    assert {rule["matchString"]: rule["replacementString"] for rule in rules} == {
+        "User-Agent": USER_AGENT,
+        "X-Researcher": "me",
+    }
 
 
 def test_the_plan_leaves_out_excluded_paths() -> None:
@@ -207,6 +226,19 @@ def test_an_unfinished_scan_is_not_tested_but_keeps_its_alerts(
     assert found
 
 
+def test_a_scan_with_a_failed_job_is_not_tested(start_site: StartSite, docker: FakeDocker) -> None:
+    docker.output = f"""{FINISHED}
+Automation plan failures:
+\tUnexpected error The starting URI does not belong to the context
+"""
+
+    summary, *found = run(start_site(https=False))
+
+    assert summary.status is Status.NOT_TESTED
+    assert "The starting URI does not belong" in summary.evidence
+    assert found
+
+
 def test_a_failed_scan_is_not_tested_and_the_container_is_removed(
     start_site: StartSite, docker: FakeDocker
 ) -> None:
@@ -234,6 +266,23 @@ def test_the_scan_ends_when_the_site_asks_to_slow_down(
     assert findings[0].status is Status.NOT_TESTED
     assert "429" in findings[0].evidence
     assert site.requests == ["/"]
+
+
+def test_a_long_scan_shows_that_it_is_still_working(
+    start_site: StartSite,
+    docker: FakeDocker,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def start_slowly(name: str, log: object) -> subprocess.Popen[bytes]:
+        return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1)"])
+
+    monkeypatch.setattr(zap, "PROGRESS_EVERY", timedelta(seconds=0.1))
+    monkeypatch.setattr(zap, "_start", start_slowly)
+
+    run(start_site(https=False))
+
+    assert "still working" in capsys.readouterr().err
 
 
 def test_a_missing_docker_is_explained(

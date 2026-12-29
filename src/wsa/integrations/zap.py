@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess  # nosec B404
+import sys
 import time
 from collections.abc import Mapping, Sequence
 from contextlib import suppress
@@ -24,6 +25,7 @@ from wsa.scope import DEFAULT_PORTS, Target
 IMAGE = "zaproxy/zap-stable:2.17.1"
 HOME = "/home/zap"
 HEALTH_CHECK_EVERY = timedelta(seconds=15)
+PROGRESS_EVERY = timedelta(minutes=1)
 CRAWL_MINUTES = 2
 EXTRA_MINUTES = 8
 """Time for the start, the crawl and the report, on top of the attack time."""
@@ -139,6 +141,10 @@ def run_active_scan(
         evidence = (
             f"ZAP reached the time limit of {minutes} minutes, so it is incomplete. {evidence}"
         )
+    failures = failed_jobs(output)
+    if failures:
+        status = Status.NOT_TESTED
+        evidence = f"Part of the scan failed. ZAP says: {'; '.join(failures)}\n{evidence}"
     return [ZAP.finding(status, url=site, evidence=evidence), *alerts]
 
 
@@ -152,6 +158,8 @@ def build_plan(
     """Describe the scan in the format of ZAP's Automation Framework."""
     port = None if target.port == DEFAULT_PORTS[target.url.scheme] else target.port
     root = str(target.url.copy_with(port=port, raw_path=b"/", fragment=None))
+    # ZAP rejects an address without the slash, because the context starts with one.
+    start = str(target.url.copy_with(port=port, raw_path=target.url.raw_path, fragment=None))
     excluded = [
         f"{re.escape(root.rstrip('/') + path.rstrip('/'))}([/?].*)?"
         for path in limits.exclude_paths
@@ -162,7 +170,6 @@ def build_plan(
         "env": {
             "contexts": [{"name": "target", "urls": [root], "excludePaths": excluded}],
             "proxy": {"hostname": gateway[0], "port": gateway[1]},
-            "configs": {"network.connection.defaultUserAgent": USER_AGENT},
             "parameters": {"failOnError": False, "progressToStdout": True},
         },
         "jobs": [
@@ -175,13 +182,13 @@ def build_plan(
                         "matchString": name,
                         "replacementString": value,
                     }
-                    for name, value in headers.items()
+                    for name, value in {"User-Agent": USER_AGENT, **headers}.items()
                 ],
             },
             {
                 "type": "spider",
                 "parameters": {
-                    "url": str(target.url),
+                    "url": start,
                     "maxDuration": CRAWL_MINUTES,
                     "threadCount": threads,
                 },
@@ -190,7 +197,7 @@ def build_plan(
             {
                 "type": "spiderAjax",
                 "parameters": {
-                    "url": str(target.url),
+                    "url": start,
                     "maxDuration": CRAWL_MINUTES,
                     "browserId": "firefox-headless",
                     "numberOfBrowsers": 1,
@@ -224,6 +231,13 @@ def is_complete(output: str, minutes: int) -> bool:
         return False
     hours, mins, seconds = map(int, taken.groups())
     return timedelta(hours=hours, minutes=mins, seconds=seconds) < timedelta(minutes=minutes)
+
+
+def failed_jobs(output: str) -> list[str]:
+    """Return what ZAP lists under its last heading. ZAP writes a report even after a failure."""
+    _, heading, failures = output.partition("Automation plan failures:")
+    lines = failures.splitlines() if heading else []
+    return [line.strip() for line in lines if line.startswith("\t")]
 
 
 def read_alerts(text: str, own_findings: Sequence[Finding]) -> list[Finding]:
@@ -341,7 +355,9 @@ def _wait(
     process: subprocess.Popen[bytes], client: ScopedClient, target: Target, minutes: int
 ) -> None:
     """Wait for ZAP, and look at the site regularly. End the scan if the site is in trouble."""
-    deadline = time.monotonic() + minutes * 60
+    started = time.monotonic()
+    deadline = started + minutes * 60
+    next_message = started + PROGRESS_EVERY.total_seconds()
     next_look = time.monotonic() + HEALTH_CHECK_EVERY.total_seconds()
     while process.poll() is None:
         if time.monotonic() > deadline:
@@ -350,6 +366,10 @@ def _wait(
             with suppress(FetchError):  # The client counts the errors.
                 client.get(target.url)
             next_look = time.monotonic() + HEALTH_CHECK_EVERY.total_seconds()
+        if time.monotonic() >= next_message:
+            passed = round((time.monotonic() - started) / 60)
+            print(f"ZAP is still working: {passed} of at most {minutes} minutes.", file=sys.stderr)
+            next_message = time.monotonic() + PROGRESS_EVERY.total_seconds()
         if client.stopped:
             raise ActiveScanFailed(f"The active scan stopped early. {client.stopped}")
         time.sleep(0.2)

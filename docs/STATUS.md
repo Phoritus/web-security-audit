@@ -18,8 +18,8 @@ M7 needs the owner.
 
 ## Good to know
 
-- Docker hangs on this computer. Everything that needs Docker runs in GitHub Actions.
-- The active scan has run on Linux only. Docker Desktop uses another network path that no real run has tested.
+- Docker on this computer hung during the project and needed a restart. GitHub Actions runs everything that needs Docker.
+- The active scan has run on Linux (GitHub Actions) and on Windows with Docker Desktop, with the same result.
 
 ## Waiting for the owner
 
