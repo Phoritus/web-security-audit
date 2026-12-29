@@ -5,10 +5,9 @@ The full brief is `project-2-website-security-audit.md`. Later owner decisions i
 
 ## Ownership
 
-The owner writes the core logic of the scope check (`check_scope`), CKE-01 and COR-01.
-Give them the signature, failing tests and hints, then wait for their attempt and review it.
-Reference solutions stay unwritten, scratch files included.
-Record who wrote what in `docs/decisions.md`.
+The owner asked Claude to finish the project alone and will study it afterwards.
+Keep code easy to read line by line. Record who wrote what in `docs/decisions.md`.
+Leave "What I built and what I learned" in the README for the owner to write.
 
 ## Hard limits
 
@@ -21,8 +20,8 @@ Record who wrote what in `docs/decisions.md`.
 
 ## Workflow
 
-- One branch and PR per unit of work. Merge when CI passes. PRs containing owner-written functions wait for the owner's review.
-- Work without stopping inside a milestone. At its end: demo, simple explanation of the main ideas, three interview questions, then wait.
+- One branch and PR per unit of work. Merge when CI passes.
+- Continue through all milestones without stopping. Real targets still need the owner.
 - Update `docs/STATUS.md` in every PR.
 - Checks: `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run bandit -q -r src`, `uv run pytest`, `uv run pip-audit --skip-editable`. They are independent, so run them in parallel.
 
