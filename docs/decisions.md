@@ -8,6 +8,9 @@
 | Project setup, CI, context files | Claude |
 | All other checks, the crawler, the demo sites and their tests | Claude |
 | HTTP client, `wsa scan`, `Target` and the tests for `check_scope` | Claude |
+| Reports, compare, evaluate, checklist, verification, gateway and ZAP | Claude |
+| Documentation | Claude, except the README section "What I built and what I learned" |
+| Choice of Level 1 targets and their answer lists | Claude |
 | `check_scope` | Claude (first reserved for the owner, see 2026-12-29) |
 | CKE-01 | Claude (first reserved for the owner, see 2026-12-29) |
 | COR-01 | Claude (first reserved for the owner, see 2026-12-29) |
@@ -54,3 +57,4 @@
 | 2026-12-29 | `compare` calls a ZAP alert fixed only if the second active scan ran to the end. | ZAP lists only problems, so a missing alert proves nothing on its own. | Claude | Claude |
 | 2026-12-29 | `evaluate` says "Not in the answer list" instead of "False alarms". | Several unlisted alerts could be real problems that the list lacks. Only a person can tell. | Claude | Claude, for the owner to review |
 | 2026-12-29 | If any ZAP job fails, the active scan is `NOT TESTED`, even when ZAP writes a report. | One round looked complete although the browser crawl had never started. | Claude, from the brief's rule | Claude |
+| 2026-12-29 | The release is `v1.0.0-rc.1`, not `v1.0.0`. | The brief puts tests on real sites before the release, and those need the owner. | Claude | Claude, for the owner to review |
