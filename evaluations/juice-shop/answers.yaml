@@ -1,0 +1,24 @@
+# Written before the first scan, from the source code at tag v20.5.0 and the official challenge list.
+target: OWASP Juice Shop v20.5.0 (Node.js)
+problems:
+  - check: COR-01
+    what: Every website may read the responses
+    evidence: "Access-Control-Allow-Origin: *"
+    source: server.ts calls cors() without a list of trusted sites
+  - check: HDR-02
+    what: No Content Security Policy
+    evidence: no Content-Security-Policy
+    source: server.ts uses only noSniff and frameguard from helmet
+  - check: INF-02
+    what: Errors under /api and /rest show a stack trace
+    source: server.ts uses errorhandler(), and routes/angular.ts raises "Unexpected path"
+  - what: SQL injection in the login form
+    source: challenge "Login Admin"
+  - what: Cross-site scripting in the search field
+    source: challenge "DOM XSS"
+  - what: One user can open another user's basket
+    source: challenge "View Basket"
+  - what: Confidential files can be downloaded from /ftp
+    source: challenge "Confidential Document"
+  - what: The login has a guessable admin password
+    source: challenge "Password Strength"
